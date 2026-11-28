@@ -110,11 +110,13 @@ const JOBS: Record<string, { purpose: string; maxGapMinutes?: number }> = {
   "product-views-fold": { purpose: "Adds queued product views to the listings' counts" },
   "prune-embed-rate-limit": { purpose: "Clears old embedding rate-limit rows" },
   "prune-query-embedding-cache": { purpose: "Clears old cached search embeddings" },
+  "registration-uploads-sweep": { purpose: "Deletes registration uploads nothing uses, 30 days after upload" },
   "rfq-deadline-close": { purpose: "Closes requirements past their deadline" },
   "search-trends-refresh": { purpose: "Recomputes trending searches for /search" },
   "subscription-expiry-sweep": { purpose: "Sends plan reminders, starts grace days and lapses plans" },
   "vendor-catalog-recompute": { purpose: "Re-embeds sellers' catalogues after listing changes" },
   "vendor-standing-refresh": { purpose: "Recomputes seller Standing for rankings" },
+  "web-vitals-prune": { purpose: "Deletes real visitors' page-speed rows older than 90 days" },
 };
 
 /**
@@ -196,6 +198,35 @@ type CspRow = {
   last_seen: string;
 };
 
+type VitalsRow = { route: string; form: string; metric: string; samples: number; p75: number };
+const VITALS_DAYS = 7;
+const VITALS = ["lcp", "inp", "cls", "fcp", "ttfb"] as const;
+// Google's Core Web Vitals bands at the 75th percentile: good up to the first number, poor past the second.
+const VITAL_BANDS: Record<(typeof VITALS)[number], [number, number]> = {
+  lcp: [2500, 4000],
+  inp: [200, 500],
+  cls: [0.1, 0.25],
+  fcp: [1800, 3000],
+  ttfb: [800, 1800],
+};
+const vitalTone = (metric: (typeof VITALS)[number], v: number) =>
+  v <= VITAL_BANDS[metric][0] ? "positive" : v <= VITAL_BANDS[metric][1] ? "caution" : "critical";
+const vitalText = (metric: (typeof VITALS)[number], v: number) =>
+  metric === "cls" ? v.toFixed(3) : v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`;
+
+/** One line per page and form factor, with each metric's p75; most-sampled first. */
+function vitalsByPage(rows: VitalsRow[]) {
+  const byKey = new Map<string, { route: string; form: string; samples: number; p75: Partial<Record<string, number>> }>();
+  for (const r of rows) {
+    const k = `${r.route} ${r.form}`;
+    const e = byKey.get(k) ?? { route: r.route, form: r.form, samples: 0, p75: {} };
+    e.p75[r.metric] = Number(r.p75);
+    e.samples = Math.max(e.samples, Number(r.samples));
+    byKey.set(k, e);
+  }
+  return [...byKey.values()].sort((a, b) => b.samples - a.samples);
+}
+
 export default function SystemHealth() {
   // Super admins may send themselves a delivery test (subscriptions P2); nothing else here writes.
   const role = useRole();
@@ -250,6 +281,16 @@ export default function SystemHealth() {
       return (data ?? []) as CspRow[];
     },
     staleTime: 5 * 60_000,
+  });
+  // Real visitors' page speed (buyer app, performance audit 2026-11-29 R-3; migration 20261129120000).
+  const vitals = useQuery({
+    queryKey: ["admin_web_vitals_summary", VITALS_DAYS],
+    queryFn: async (): Promise<VitalsRow[]> => {
+      const { data, error } = await supabase.rpc("admin_web_vitals_summary" as never, { p_days: VITALS_DAYS } as never);
+      if (error) throw new Error((error as { message: string }).message);
+      return (data ?? []) as VitalsRow[];
+    },
+    staleTime: 10 * 60_000,
   });
   const usageRows = usage.data ?? [];
   const usageUsd = usageRows.reduce((n, r) => n + Number(r.est_usd ?? 0), 0);
@@ -514,6 +555,34 @@ export default function SystemHealth() {
                   <td className="px-3 py-2 tabular-nums">
                     {r.retried_jobs > 0 ? <Badge tone="caution">{r.retried_jobs}</Badge> : 0}
                   </td>
+                </tr>
+              ))}
+            </Table>
+          )}
+        </Panel>
+
+        <Panel
+          title={`Real visitors' page speed (last ${VITALS_DAYS} days)`}
+          description="Measured in visitors' own browsers on cosora.in, one sample per page load: the 75th percentile of each Core Web Vital per page and screen size. Green is Google's 'good', amber 'needs improvement', red 'poor'. Pages are route patterns; nobody is identified."
+        >
+          {vitals.error ? (
+            <ErrorNote message={`Page speed couldn't load: ${(vitals.error as Error).message}`} />
+          ) : vitals.isPending ? (
+            <SkeletonList rows={2} height="h-10" />
+          ) : (vitals.data ?? []).length === 0 ? (
+            <Empty>No samples yet.</Empty>
+          ) : (
+            <Table head={["Page", "Screen", "Samples", "LCP", "INP", "CLS", "FCP", "TTFB"]}>
+              {vitalsByPage(vitals.data ?? []).map((r) => (
+                <tr key={`${r.route}-${r.form}`}>
+                  <td className="max-w-[14rem] break-all px-3 py-2 font-mono text-2xs">{r.route}</td>
+                  <td className="px-3 py-2 text-ink-muted">{r.form}</td>
+                  <td className="px-3 py-2 tabular-nums">{r.samples.toLocaleString("en-IN")}</td>
+                  {VITALS.map((m) => (
+                    <td key={m} className="whitespace-nowrap px-3 py-2 tabular-nums">
+                      {r.p75[m] === undefined ? "—" : <Badge tone={vitalTone(m, r.p75[m]!)}>{vitalText(m, r.p75[m]!)}</Badge>}
+                    </td>
+                  ))}
                 </tr>
               ))}
             </Table>
