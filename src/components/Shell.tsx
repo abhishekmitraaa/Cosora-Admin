@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { SkeletonList } from "@/components/ui";
 import { useRfqPendingCount } from "@/lib/rfqReview";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
@@ -433,7 +434,10 @@ export default function Shell() {
         <main className="min-w-0 flex-1 overflow-x-hidden px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
           {/* Keyed on the route so each section eases in rather than snapping. */}
           <div key={location.pathname} className="animate-content-in">
-            <Outlet />
+            {/* Pages load on demand (App.tsx): a section opened before its file arrived shows this, inside the shell. */}
+            <Suspense fallback={<SkeletonList rows={4} />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

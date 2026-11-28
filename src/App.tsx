@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
@@ -10,61 +10,88 @@ import Shell from "@/components/Shell";
 import { SkeletonList } from "@/components/ui";
 import { canSee } from "@/lib/roles";
 
+// Pages load on demand (performance audit 2026-11-29): all 45 used to be in the first script, so the sign-in screen
+// waited for every section. Admins move between sections constantly, so once the first page is up and the browser
+// is idle, every page but Geography is fetched in the background (prefetchPages(), run by <Shell>): after that,
+// opening a section is as instant as before. Login and the password page stay in the first script.
+const PAGE_LOADERS: Array<() => Promise<unknown>> = [];
+function page<T extends ComponentType<object>>(load: () => Promise<{ default: T }>) {
+  PAGE_LOADERS.push(load);
+  return lazy(load);
+}
+let prefetched = false;
+function prefetchPages() {
+  if (prefetched || typeof window === "undefined") return;
+  prefetched = true;
+  const run = () => {
+    // One after another, so the background fetches never compete with each other for the connection.
+    PAGE_LOADERS.reduce<Promise<unknown>>((p, load) => p.then(() => load().catch(() => undefined)), Promise.resolve());
+  };
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  if (idle) idle(run, { timeout: 4000 });
+  else setTimeout(run, 1500);
+}
+/** Rendered inside the signed-in shell, so only a signed-in admin fetches the pages. */
+function PagePrefetch() {
+  useEffect(() => prefetchPages(), []);
+  return null;
+}
+
 import Login from "@/pages/Login";
 import ResetPassword from "@/pages/ResetPassword";
-import Products from "@/pages/Products";
-import Videos from "@/pages/Videos";
-import Catalogues from "@/pages/Catalogues";
-import PremisesPhotos from "@/pages/PremisesPhotos";
-import Registrations from "@/pages/Registrations";
-import ReviewReports from "@/pages/ReviewReports";
-import Vendors from "@/pages/Vendors";
-import VendorDetail from "@/pages/VendorDetail";
-import Ads from "@/pages/Ads";
-import Subscriptions from "@/pages/Subscriptions";
-import Reports from "@/pages/Reports";
-import Admins from "@/pages/Admins";
-import AdminLog from "@/pages/AdminLog";
-import Accounts from "@/pages/Accounts";
-import Leads from "@/pages/Leads";
-import Chats from "@/pages/Chats";
-import ChatThread from "@/pages/ChatThread";
-import ChatReview from "@/pages/ChatReview";
-import ChatKeywords from "@/pages/ChatKeywords";
-import ChatPatterns from "@/pages/ChatPatterns";
-import ChatReasons from "@/pages/ChatReasons";
-import RfqReview from "@/pages/RfqReview";
-import RfqReasons from "@/pages/RfqReasons";
-import ModerationReasons from "@/pages/ModerationReasons";
-import Faqs from "@/pages/Faqs";
-import Attributes from "@/pages/Attributes";
+const Products = page(() => import("@/pages/Products"));
+const Videos = page(() => import("@/pages/Videos"));
+const Catalogues = page(() => import("@/pages/Catalogues"));
+const PremisesPhotos = page(() => import("@/pages/PremisesPhotos"));
+const Registrations = page(() => import("@/pages/Registrations"));
+const ReviewReports = page(() => import("@/pages/ReviewReports"));
+const Vendors = page(() => import("@/pages/Vendors"));
+const VendorDetail = page(() => import("@/pages/VendorDetail"));
+const Ads = page(() => import("@/pages/Ads"));
+const Subscriptions = page(() => import("@/pages/Subscriptions"));
+const Reports = page(() => import("@/pages/Reports"));
+const Admins = page(() => import("@/pages/Admins"));
+const AdminLog = page(() => import("@/pages/AdminLog"));
+const Accounts = page(() => import("@/pages/Accounts"));
+const Leads = page(() => import("@/pages/Leads"));
+const Chats = page(() => import("@/pages/Chats"));
+const ChatThread = page(() => import("@/pages/ChatThread"));
+const ChatReview = page(() => import("@/pages/ChatReview"));
+const ChatKeywords = page(() => import("@/pages/ChatKeywords"));
+const ChatPatterns = page(() => import("@/pages/ChatPatterns"));
+const ChatReasons = page(() => import("@/pages/ChatReasons"));
+const RfqReview = page(() => import("@/pages/RfqReview"));
+const RfqReasons = page(() => import("@/pages/RfqReasons"));
+const ModerationReasons = page(() => import("@/pages/ModerationReasons"));
+const Faqs = page(() => import("@/pages/Faqs"));
+const Attributes = page(() => import("@/pages/Attributes"));
 // Phase-4 sections. All of them read the database now: the development-only
 // seed they started on (src/lib/devSeed/) was removed in admin completion
 // Phase 11 (2026-10-02).
-// Geography is the ONE lazily-loaded route. It pulls in maplibre-gl, which is
-// roughly a third of this app's JavaScript on its own, and three of the six
-// admin roles cannot even see the section. Making every other screen wait for a
-// map they will not open is the wrong trade; every other page stays eagerly
-// imported because they are small and admins move between them constantly.
+// Geography pulls in maplibre-gl, roughly a third of this app's JavaScript on its own, and three of the six admin
+// roles cannot even see the section: it loads only when opened, and is never fetched ahead (below).
 const Geography = lazy(() => import("@/pages/Geography"));
-import Content from "@/pages/Content";
-import CategoryImages from "@/pages/CategoryImages";
-import HeroSlides from "@/pages/HeroSlides";
-import Blogs from "@/pages/Blogs";
-import Payments from "@/pages/Payments";
-import Certificates from "@/pages/Certificates";
-import Discounts from "@/pages/Discounts";
-import Customers from "@/pages/Customers";
-import LiveActivity from "@/pages/LiveActivity";
-import TrendingSearches from "@/pages/TrendingSearches";
-import SystemHealth from "@/pages/SystemHealth";
+const Content = page(() => import("@/pages/Content"));
+const CategoryImages = page(() => import("@/pages/CategoryImages"));
+const HeroSlides = page(() => import("@/pages/HeroSlides"));
+const Blogs = page(() => import("@/pages/Blogs"));
+const Payments = page(() => import("@/pages/Payments"));
+const Certificates = page(() => import("@/pages/Certificates"));
+const Discounts = page(() => import("@/pages/Discounts"));
+const Customers = page(() => import("@/pages/Customers"));
+const LiveActivity = page(() => import("@/pages/LiveActivity"));
+const TrendingSearches = page(() => import("@/pages/TrendingSearches"));
+const SystemHealth = page(() => import("@/pages/SystemHealth"));
 // Help & Support (2026-09-30): the inbox and its boards, one request, and settings.
-import SupportInbox, { SupportCallbacks, SupportFeedback, SupportFraud } from "@/pages/Support";
-import SupportTicket from "@/pages/SupportTicket";
-import SupportSettings from "@/pages/SupportSettings";
-import FeatureFlags from "@/pages/FeatureFlags";
-import MyVendors from "@/pages/MyVendors";
-import BillingEntity from "@/pages/BillingEntity";
+const SupportInbox = page(() => import("@/pages/Support"));
+const SupportCallbacks = page(() => import("@/pages/Support").then((m) => ({ default: m.SupportCallbacks })));
+const SupportFeedback = page(() => import("@/pages/Support").then((m) => ({ default: m.SupportFeedback })));
+const SupportFraud = page(() => import("@/pages/Support").then((m) => ({ default: m.SupportFraud })));
+const SupportTicket = page(() => import("@/pages/SupportTicket"));
+const SupportSettings = page(() => import("@/pages/SupportSettings"));
+const FeatureFlags = page(() => import("@/pages/FeatureFlags"));
+const MyVendors = page(() => import("@/pages/MyVendors"));
+const BillingEntity = page(() => import("@/pages/BillingEntity"));
 
 /** A refused read (42501, "not authorized") usually means the admin's role changed: re-read who they are (AR-M27). */
 const refusedEvent = () => window.dispatchEvent(new Event(ADMIN_REFUSED_EVENT));
@@ -154,6 +181,7 @@ export default function App() {
             <Route
               element={
                 <RequireAdmin>
+                  <PagePrefetch />
                   <Shell />
                 </RequireAdmin>
               }
