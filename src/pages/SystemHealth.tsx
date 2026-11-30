@@ -105,6 +105,7 @@ const JOBS: Record<string, { purpose: string; maxGapMinutes?: number }> = {
   "faq-snapshots-refresh": { purpose: "Rebuilds the FAQ files the site reads" },
   "feed-rank-refresh": { purpose: "Recomputes the buyer feeds' ranking keys" },
   "fx-rates-refresh": { purpose: "Refreshes display-currency rates" },
+  "image-cdn-purge": { purpose: "Clears deleted and replaced pictures from the Bunny CDN" },
   "lead-alert-digest": { purpose: "Sends sellers their daily lead digest" },
   "notification-dispatch": { purpose: "Sends queued emails, WhatsApp and SMS messages" },
   "product-views-fold": { purpose: "Adds queued product views to the listings' counts" },
