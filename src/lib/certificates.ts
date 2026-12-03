@@ -162,9 +162,13 @@ export async function fetchOpenCertificateVendors(): Promise<Map<string, number>
  * snapshot taken at purchase — so a vendor who has since filled their profile
  * in does NOT fix an order placed before they did. Surfaced on the card rather
  * than discovered at the dispatch button, which is where the database refuses.
+ * The same rule as certificate_dispatch(): a building line or an area, the city
+ * and the PIN code (registration leaves the building line optional). Since
+ * 2026-12-03 a certificate isn't sold without them, so only older orders can
+ * lack one.
  */
 export function missingAddress(c: CertificateOrder): boolean {
-  return !c.addressLine?.trim() || !c.postalCode?.trim();
+  return !(c.addressLine?.trim() || c.area?.trim()) || !c.city?.trim() || !c.postalCode?.trim();
 }
 
 export async function markPrinted(id: string): Promise<void> {

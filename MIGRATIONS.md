@@ -3,7 +3,7 @@
 **This repo's `supabase/migrations/` is one of three.**
 
 `Cosora-Admin`, `textile-spark-net` and `cosora-blogs` share one Supabase project
-(`vxdhhgdfubqedfpwfyrb`). Migrations in the three repos depend on each other in
+(`fjvwzcvaycjbzazcfpkj`). Migrations in the three repos depend on each other in
 **every direction** and must be applied as a single timestamp-ordered list, not
 repo by repo. Each file lives in exactly one repo, and new migrations, admin
 ones included, go to `textile-spark-net`; nothing new has landed here since

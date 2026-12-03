@@ -2,6 +2,15 @@ import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 
 /**
+ * The address as it is now (2026-12-03). React Router 6 hands `setSearchParams(prev => …)` the parameters of the render
+ * the setter came from, so a write from a timer (the search box's 300 ms wait) used an old address and undid a tab
+ * clicked in between. The browser's own address is always the latest.
+ */
+function liveParams(): URLSearchParams {
+  return new URLSearchParams(window.location.search);
+}
+
+/**
  * A page's tab, filter or search kept in the address (review AR-M04, 2026-11-22), so a
  * reload, Back to the page and a shared link all bring it back. Writes REPLACE the
  * current entry: changing a filter never adds a Back step, and Back still leaves the page.
@@ -21,8 +30,8 @@ export function useUrlState<T extends string>(
   const set = useCallback(
     (next: T) => {
       setParams(
-        (prev) => {
-          const p = new URLSearchParams(prev);
+        () => {
+          const p = liveParams();
           if (next === fallback || next === "") p.delete(key);
           else p.set(key, next);
           return p;
@@ -71,8 +80,8 @@ export function useUrlFilters<F extends { [K in keyof F]: FilterValue | undefine
   const set = useCallback(
     (next: F | ((prev: F) => F)) => {
       setParams(
-        (prev) => {
-          const p = new URLSearchParams(prev);
+        () => {
+          const p = liveParams();
           const resolved = typeof next === "function" ? (next as (prev: F) => F)(value) : next;
           for (const k of keys) {
             const v = resolved[k];

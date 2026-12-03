@@ -31,6 +31,7 @@ import {
   Field,
   Input,
   Modal,
+  useModalSaved,
   Note,
   Page,
   PageHeader,
@@ -517,6 +518,7 @@ function LeadDetailModal({ id, onClose }: { id: string | null; onClose: () => vo
 
 function RemoveLead({ id }: { id: string }) {
   const remove = useRemoveLead();
+  const modalSaved = useModalSaved();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   if (!open) {
@@ -553,6 +555,7 @@ function RemoveLead({ id }: { id: string }) {
               {
                 onSuccess: () => {
                   setOpen(false);
+                  modalSaved();
                   toast.success("Lead removed");
                 },
                 onError: (e) => toast.error(e.message),

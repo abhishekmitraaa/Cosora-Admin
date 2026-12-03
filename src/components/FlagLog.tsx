@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Flag } from "lucide-react";
 import { supabase, assertWrote } from "@/lib/supabase";
 import { useAdminSession } from "@/hooks/useAdminSession";
-import { Button, Textarea } from "./ui";
+import { Button, Textarea, useModalSaved } from "./ui";
 
 /**
  * Mirrors admin_flags_entity_type_check EXACTLY. The column is `text`, but it
@@ -53,6 +53,7 @@ export default function FlagLog({
   canAdd?: boolean;
 }) {
   const qc = useQueryClient();
+  const modalSaved = useModalSaved();
   const { identity } = useAdminSession();
   const [note, setNote] = useState("");
 
@@ -87,6 +88,7 @@ export default function FlagLog({
     },
     onSuccess: () => {
       setNote("");
+      modalSaved();
       toast.success("Note added to log");
       void qc.invalidateQueries({ queryKey: key });
     },

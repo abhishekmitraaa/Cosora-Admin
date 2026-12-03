@@ -1,7 +1,10 @@
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import {
+  createContext,
   forwardRef,
+  useCallback,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -616,6 +619,13 @@ export function SkeletonList({ rows = 3, height = "h-24" }: { rows?: number; hei
 /* ------------------------------------------------------------------ *
  * Modal
  * ------------------------------------------------------------------ */
+const ModalSaved = createContext<() => void>(() => {});
+/**
+ * For a part of a dialog that saves on its own (a note added, a lead removed): say so, and the dialog stops asking
+ * about unsaved changes, unless another box in it still holds text. Outside a dialog it does nothing.
+ */
+export const useModalSaved = () => useContext(ModalSaved);
+
 export function Modal({
   open,
   title,
@@ -646,6 +656,13 @@ export function Modal({
   };
   const attemptRef = useRef(attemptClose);
   attemptRef.current = attemptClose;
+  const saved = useCallback(() => {
+    // After the part that saved has emptied or removed its own box.
+    window.setTimeout(() => {
+      const boxes = boxRef.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input[type="text"], input:not([type])');
+      if (![...(boxes ?? [])].some((b) => b.value.trim())) dirtyRef.current = false;
+    }, 50);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -752,7 +769,7 @@ export function Modal({
             </span>
           </div>
         )}
-        {children}
+        <ModalSaved.Provider value={saved}>{children}</ModalSaved.Provider>
       </div>
     </div>
   );

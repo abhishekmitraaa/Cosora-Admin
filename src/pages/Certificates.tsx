@@ -206,8 +206,7 @@ function CertificateCard({ order: c, writable }: { order: CertificateOrder; writ
             </Notice>
           ) : (
             <address className="mt-2 not-italic text-sm leading-relaxed text-ink-muted">
-              {c.addressLine}
-              {c.area ? <>, {c.area}</> : null}
+              {[c.addressLine, c.area].filter((x) => x?.trim()).join(", ")}
               <br />
               {[c.city, c.state].filter(Boolean).join(", ")} {c.postalCode}
             </address>
