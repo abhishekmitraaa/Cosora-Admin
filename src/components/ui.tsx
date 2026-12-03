@@ -16,6 +16,7 @@ import type {
   ReactNode,
   TextareaHTMLAttributes,
 } from "react";
+import cosoraLogo from "@/assets/cosora-logo.svg";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * THE COMPONENT KIT
@@ -38,49 +39,23 @@ export function cn(...parts: unknown[]) {
 }
 
 /* ------------------------------------------------------------------ *
- * Brand mark - one monogram tile + wordmark, shared by the rail and
- * the auth screens so the identity reads the same everywhere.
+ * Brand mark - the Cosora wordmark over "Admin console", shared by the
+ * rail and the auth screens so the identity reads the same everywhere.
  * ------------------------------------------------------------------ */
-export function Logo({
-  wordmark = true,
-  onDark = false,
-  size = "md",
-}: {
-  wordmark?: boolean;
-  onDark?: boolean;
-  size?: "sm" | "md";
-}) {
-  const tile = size === "sm" ? "h-8 w-8 text-section" : "h-9 w-9 text-lg";
+export function Logo({ onDark = false }: { onDark?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
-      {/* Woven monogram: the tile is always dark with a white selvedge thread,
-          in both themes - it is a mark, not a surface, and a mark that inverts
-          stops being recognisable. */}
-      <div
-        className={cn(
-          "relative grid shrink-0 place-items-center overflow-hidden rounded-xl bg-rail font-display font-bold leading-none text-rail-fg shadow-sm ring-1 ring-white/10",
-          tile,
-        )}
-        aria-hidden
-      >
-        C
-        <span className="pointer-events-none absolute inset-x-1.5 bottom-[5px] h-[2px] rounded-sm bg-white/85" />
+    <div className="flex flex-col items-start gap-1">
+      <img
+        src={cosoraLogo}
+        alt="Cosora"
+        width={88}
+        height={18}
+        draggable={false}
+        className={cn("block select-none", onDark && "brightness-0 invert")}
+      />
+      <div className={cn("text-2xs font-medium leading-tight", onDark ? "text-rail-muted" : "text-ink-faint")}>
+        Admin console
       </div>
-      {wordmark && (
-        <div className="leading-tight">
-          <div
-            className={cn(
-              "font-display text-section font-bold tracking-tight",
-              onDark ? "text-rail-fg" : "text-ink",
-            )}
-          >
-            Cosora
-          </div>
-          <div className={cn("text-2xs font-medium", onDark ? "text-rail-muted" : "text-ink-faint")}>
-            Admin console
-          </div>
-        </div>
-      )}
     </div>
   );
 }
