@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { SkeletonList } from "@/components/ui";
-import { useRfqPendingCount } from "@/lib/rfqReview";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Notice, SkeletonList } from "@/components/ui";
+import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
+import { useRfqReviewStatus } from "@/lib/rfqReview";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Newspaper,
   Activity,
@@ -197,7 +198,8 @@ export default function Shell() {
   useRecordPageViews(role !== null);
   const supportCounts = useSupportCounts(canSee(role, "support"));
   const waiting = supportCounts.data?.awaiting ?? 0;
-  const rfqWaiting = useRfqPendingCount(canSee(role, "rfq-review")).data ?? 0;
+  const rfqStatus = useRfqReviewStatus(canSee(role, "rfq-review")).data;
+  const rfqWaiting = rfqStatus?.pending ?? 0;
   const regCounts = useRegistrationCounts(canSee(role, "registrations") || canSee(role, "premises-photos")).data;
   const badgeCount: Record<NonNullable<NavItem["badge"]>, number> = {
     support: waiting,
@@ -435,9 +437,24 @@ export default function Shell() {
           {/* Keyed on the route so each section eases in rather than snapping. */}
           <div key={location.pathname} className="animate-content-in">
             {/* Pages load on demand (App.tsx): a section opened before its file arrived shows this, inside the shell. */}
-            <Suspense fallback={<SkeletonList rows={4} />}>
-              <Outlet />
-            </Suspense>
+            {/* Every reviewer sees it on every page until the queue is caught up (AR2-M4): buyers are told review takes
+                a few hours on working days, and no email or WhatsApp alert can reach staff yet. */}
+            {rfqStatus && rfqStatus.overdue > 0 && location.pathname !== "/requirement-review" && (
+              <Notice tone="caution" className="mb-5" title="Requirements are waiting for review">
+                {rfqStatus.overdue === 1 ? "1 requirement has" : `${rfqStatus.overdue} requirements have`} waited more
+                than {rfqStatus.overdueHours} hours. Buyers are told review takes a few hours on working days, and
+                sellers don't see a requirement until it is approved.{" "}
+                <Link to="/requirement-review" className="font-medium underline">
+                  Review them
+                </Link>
+              </Notice>
+            )}
+            {/* A crash or a page file that won't load stays in here, with the sidebar (AR2-M1). */}
+            <RouteErrorBoundary variant="page">
+              <Suspense fallback={<SkeletonList rows={4} />}>
+                <Outlet />
+              </Suspense>
+            </RouteErrorBoundary>
           </div>
         </main>
       </div>

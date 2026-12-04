@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import { canWrite, readOnlyReason } from "@/lib/roles";
 import { useRole } from "@/hooks/useAdminSession";
 import {
-  fetchReasons, fetchSubmissions, reviewSubmission, useRfqPendingCount, type SubmissionCursor,
+  fetchReasons, fetchSubmissions, reviewSubmission, useRfqReviewStatus, type SubmissionCursor,
   type RfqSubmission, type SubmissionState,
 } from "@/lib/rfqReview";
 import {
@@ -17,8 +17,9 @@ import { useUrlState } from "@/hooks/useUrlState";
 import { LoadMore } from "@/components/LoadMore";
 
 /**
- * REQUIREMENT REVIEW (2026-10-17). lib/rfqReview.ts. Buyers are told review "usually takes 3–5 minutes", so the
- * queue is oldest first, shows how long each has waited, and refreshes itself. Approve puts the requirement live
+ * REQUIREMENT REVIEW (2026-10-17). lib/rfqReview.ts. Buyers are told review "usually takes a few hours on working
+ * days" (2026-12-05, AR2-M4; it said 3–5 minutes), so the queue is oldest first, shows how long each has waited, and
+ * refreshes itself; past 4 hours a requirement is overdue, and every reviewer sees an alert in the shell. Approve puts the requirement live
  * for sellers (and runs their alerts); Not approved needs one of the managers' reasons, which the buyer reads.
  */
 
@@ -28,16 +29,17 @@ const TABS: { id: SubmissionState; label: string }[] = [
   { id: "rejected", label: "Not approved" },
 ];
 
-/** Buyers are told a requirement is checked in 3–5 minutes (PostRequirement); past that it is late (AR-L37). */
-const PROMISED_MIN = 5;
+/** Buyers are told a requirement is checked within a few hours on working days (PostRequirement); past 4 hours it is
+ *  overdue (AR2-M4, the same 4 hours as admin_rfq_review_status()). */
+const PROMISED_MIN = 4 * 60;
 function WaitCue({ since }: { since: string }) {
   const mins = (Date.now() - new Date(since).getTime()) / 60000;
   if (!(mins > PROMISED_MIN)) return null;
   const hours = mins / 60;
-  const text = hours >= 24 ? `${Math.floor(hours / 24)} d overdue` : hours >= 1 ? `${Math.floor(hours)} h overdue` : `${Math.floor(mins)} min overdue`;
+  const text = hours >= 24 ? `waiting ${Math.floor(hours / 24)} d` : `waiting ${Math.floor(hours)} h`;
   return (
-    <span className="ml-1.5" title="Buyers are told a requirement is checked in 3–5 minutes">
-      <Badge tone={hours >= 1 ? "critical" : "caution"}>{text}</Badge>
+    <span className="ml-1.5" title="Overdue: buyers are told a requirement is checked within a few hours on working days">
+      <Badge tone={hours >= 24 ? "critical" : "caution"}>{text}</Badge>
     </span>
   );
 }
@@ -50,7 +52,7 @@ export default function RfqReview() {
   const [rejecting, setRejecting] = useState<RfqSubmission | null>(null);
   const [reasonId, setReasonId] = useState("");
   const [note, setNote] = useState("");
-  const count = useRfqPendingCount();
+  const status = useRfqReviewStatus();
 
   const list = useInfiniteQuery({
     queryKey: ["rfq-review", tab],
@@ -106,7 +108,7 @@ export default function RfqReview() {
       />
       {!writable && <ReadOnlyBanner reason={readOnlyReason(role, "rfq-review")} />}
       <Tabs
-        tabs={TABS.map((t) => ({ ...t, count: t.id === "pending" ? count.data || undefined : undefined }))}
+        tabs={TABS.map((t) => ({ ...t, count: t.id === "pending" ? status.data?.pending || undefined : undefined }))}
         active={tab}
         onChange={setTab}
       />

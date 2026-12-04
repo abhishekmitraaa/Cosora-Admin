@@ -70,7 +70,8 @@ export default function ChatReview() {
   const qc = useQueryClient();
   const writable = canWrite(role, "chat-review");
   const [tab, setTab] = useUrlState<ReviewStatus>("tab", "pending", TABS.map((t) => t.id));
-  const [blocking, setBlocking] = useState<{ review: ReviewRow; side: Side; profileId: string; name: string } | null>(
+  // side null: the page couldn't tell who was the buyer (AR2-M2), so the reviewer says so in the dialog.
+  const [blocking, setBlocking] = useState<{ review: ReviewRow; side: Side | null; profileId: string; name: string } | null>(
     null,
   );
 
@@ -414,34 +415,53 @@ export default function ChatReview() {
                     >
                       Resume
                     </Button>
-                    <Button
-                      variant="danger"
-                      disabled={!writable || busy || !sides?.resolved}
-                      onClick={() =>
-                        setBlocking({
-                          review: r,
-                          side: "buyer",
-                          profileId: sides!.buyerId!,
-                          name: participantLabel(sides!.buyer, sides!.buyerId!),
-                        })
-                      }
-                    >
-                      Block buyer
-                    </Button>
-                    <Button
-                      variant="danger"
-                      disabled={!writable || busy || !sides?.resolved}
-                      onClick={() =>
-                        setBlocking({
-                          review: r,
-                          side: "vendor",
-                          profileId: sides!.vendorId!,
-                          name: participantLabel(sides!.vendor, sides!.vendorId!),
-                        })
-                      }
-                    >
-                      Block vendor
-                    </Button>
+                    {sides?.resolved ? (
+                      <>
+                        <Button
+                          variant="danger"
+                          disabled={!writable || busy}
+                          onClick={() =>
+                            setBlocking({
+                              review: r,
+                              side: "buyer",
+                              profileId: sides.buyerId!,
+                              name: participantLabel(sides.buyer, sides.buyerId!),
+                            })
+                          }
+                        >
+                          Block buyer
+                        </Button>
+                        <Button
+                          variant="danger"
+                          disabled={!writable || busy}
+                          onClick={() =>
+                            setBlocking({
+                              review: r,
+                              side: "vendor",
+                              profileId: sides.vendorId!,
+                              name: participantLabel(sides.vendor, sides.vendorId!),
+                            })
+                          }
+                        >
+                          Block vendor
+                        </Button>
+                      </>
+                    ) : (
+                      conv &&
+                      [conv.user_a, conv.user_b].map((id) => {
+                        const name = participantLabel(people.get(id), id);
+                        return (
+                          <Button
+                            key={id}
+                            variant="danger"
+                            disabled={!writable || busy}
+                            onClick={() => setBlocking({ review: r, side: null, profileId: id, name })}
+                          >
+                            Block {name}
+                          </Button>
+                        );
+                      })
+                    )}
                     <Button
                       disabled={!writable || busy}
                       onClick={() =>
@@ -455,10 +475,9 @@ export default function ChatReview() {
                     </Button>
 
                     {conv && !sides?.resolved && (
-                      <p className="text-2xs leading-snug text-caution-fg">
-                        Blocking is unavailable: neither or both participants hold a vendor profile,
-                        so which side is the buyer cannot be established. Suspend the right account
-                        from the thread view instead.
+                      <p className="text-2xs leading-snug text-ink-muted">
+                        Both or neither of them have a seller profile, so their roles aren't shown: when you block one,
+                        say whether they were the buyer or the seller in this chat.
                       </p>
                     )}
                   </div>
@@ -479,26 +498,32 @@ export default function ChatReview() {
 
       <ReasonPicker
         open={blocking !== null}
-        title={`Block ${blocking?.side ?? ""}: ${blocking?.name ?? ""}`}
-        confirmLabel={`Suspend ${blocking?.side ?? "account"}`}
-        description={`Suspends ${blocking?.name ?? "this account"} and closes this review as ${
-          blocking?.side === "buyer" ? "buyer_blocked" : "vendor_blocked"
-        }.`}
+        title={blocking?.side ? `Block ${blocking.side}: ${blocking.name}` : `Block ${blocking?.name ?? ""}`}
+        confirmLabel={blocking?.side ? `Suspend ${blocking.side}` : "Suspend account"}
+        description={
+          blocking?.side
+            ? `Suspends ${blocking.name} and closes this review as ${blocking.side === "buyer" ? "buyer_blocked" : "vendor_blocked"}.`
+            : `Suspends ${blocking?.name ?? "this account"} and closes this review as buyer or vendor blocked, as you choose below.`
+        }
         busy={block.isPending}
+        askSide={blocking !== null && blocking.side === null}
         resumeOption={{
-          label: `Reopen the chat for the ${blocking?.side === "buyer" ? "vendor" : "buyer"}`,
+          label: blocking?.side
+            ? `Reopen the chat for the ${blocking.side === "buyer" ? "vendor" : "buyer"}`
+            : "Reopen the chat for the other person",
           hint:
             "Safe either way: the suspended account cannot send regardless, because " +
             "messages_insert checks the sender's own status. Leave this off if the whole " +
             "thread should stay closed.",
         }}
         onClose={() => setBlocking(null)}
-        onConfirm={(reasonId, resume) =>
+        onConfirm={(reasonId, resume, chosenSide) =>
           blocking &&
+          (blocking.side ?? chosenSide) &&
           block.mutate(
             {
               review: blocking.review,
-              side: blocking.side,
+              side: (blocking.side ?? chosenSide)!,
               profileId: blocking.profileId,
               reasonId,
               resume,

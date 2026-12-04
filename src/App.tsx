@@ -7,6 +7,7 @@ import { ConfirmProvider } from "@/components/Confirm";
 import { ADMIN_REFUSED_EVENT, AdminSessionProvider, useAdminSession } from "@/hooks/useAdminSession";
 import { RequireAdmin, RequireSection } from "@/components/Guard";
 import Shell from "@/components/Shell";
+import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { SkeletonList } from "@/components/ui";
 import { canSee } from "@/lib/roles";
 
@@ -172,6 +173,7 @@ export default function App() {
         <BrowserRouter>
           <ConfirmProvider>
           <Toaster richColors position="top-right" />
+          <RouteErrorBoundary variant="app">
           <Routes>
             <Route path="/login" element={<Login />} />
             {/* Invite / recovery links land here. Outside RequireAdmin on purpose —
@@ -576,6 +578,7 @@ export default function App() {
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </RouteErrorBoundary>
           </ConfirmProvider>
         </BrowserRouter>
       </AdminSessionProvider>

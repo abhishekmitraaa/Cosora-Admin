@@ -22,6 +22,7 @@ export default function ReasonPicker({
   description,
   busy,
   resumeOption,
+  askSide = false,
   onClose,
   onConfirm,
 }: {
@@ -36,11 +37,17 @@ export default function ReasonPicker({
    * actions; omitted by the standalone suspend action, which has no thread.
    */
   resumeOption?: { label: string; hint: string; defaultChecked?: boolean };
+  /**
+   * The review queue couldn't tell which person was the buyer (both or neither have a seller profile, AR2-M2): the
+   * reviewer, who has read the chat, says which role the person being blocked played. Nothing is preselected.
+   */
+  askSide?: boolean;
   onClose: () => void;
-  onConfirm: (reasonId: string, resume: boolean) => void;
+  onConfirm: (reasonId: string, resume: boolean, side: "buyer" | "vendor" | null) => void;
 }) {
   const [reasonId, setReasonId] = useState("");
   const [resume, setResume] = useState(false);
+  const [side, setSide] = useState<"" | "buyer" | "vendor">("");
 
   const reasons = useQuery({
     queryKey: ["chat-block-reasons", "active"],
@@ -54,6 +61,7 @@ export default function ReasonPicker({
     if (open) {
       setReasonId("");
       setResume(resumeOption?.defaultChecked ?? false);
+      setSide("");
     }
   }, [open, resumeOption?.defaultChecked]);
 
@@ -98,6 +106,20 @@ export default function ReasonPicker({
             </Select>
           </Field>
 
+          {askSide && (
+            <Field
+              label="In this chat, this person was the"
+              htmlFor="block-side"
+              hint="Both or neither of them have a seller profile, so Cosora-Admin can't tell. Read the chat and choose; it decides whether the review is recorded as buyer or vendor blocked."
+            >
+              <Select id="block-side" value={side} onChange={(e) => setSide(e.target.value as "" | "buyer" | "vendor")}>
+                <option value="">Choose…</option>
+                <option value="buyer">Buyer</option>
+                <option value="vendor">Seller</option>
+              </Select>
+            </Field>
+          )}
+
           {resumeOption && (
             <Checkbox
               className="mt-3"
@@ -114,8 +136,8 @@ export default function ReasonPicker({
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="danger"
-          disabled={!reasonId || busy || options.length === 0}
-          onClick={() => onConfirm(reasonId, resume)}
+          disabled={!reasonId || (askSide && !side) || busy || options.length === 0}
+          onClick={() => onConfirm(reasonId, resume, side || null)}
         >
           {busy ? "Working…" : confirmLabel}
         </Button>

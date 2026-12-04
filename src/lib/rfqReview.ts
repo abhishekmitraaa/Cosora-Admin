@@ -10,7 +10,7 @@ import type { Database } from "@/lib/database.types";
  * where sellers see it (textile-spark-net migration 20261017140000).
  *
  *   admin_rfq_submissions(state)    the queue / the decisions (super_admin, product_moderator, manager)
- *   admin_rfq_pending_count()       the navigation's count
+ *   admin_rfq_review_status()       the navigation's count and the overdue alert (AR2-M4)
  *   admin_rfq_review(id, decision, reason, note)    approve, or reject with a reason; notifies the buyer
  *   admin_rfq_review_reasons() / admin_rfq_review_reason_save()    the reasons (written by managers, super admins)
  */
@@ -107,17 +107,29 @@ export async function fetchSubmissions(
   }) };
 }
 
-/** How many requirements are waiting; refreshed every 30 s (the promise to buyers is minutes). */
-export function useRfqPendingCount(enabled = true) {
+export interface RfqReviewStatus {
+  pending: number;
+  /** Waiting longer than `overdueHours`: buyers are told review takes a few hours on working days (AR2-M4). */
+  overdue: number;
+  overdueHours: number;
+  oldestAt: string | null;
+}
+
+/**
+ * The queue's state for the sidebar badge and the overdue alert (admin_rfq_review_status, buyer repo migration
+ * 20261205130000). Refreshed every minute: the promise to buyers is hours, not minutes, since 2026-12-05.
+ */
+export function useRfqReviewStatus(enabled = true) {
   return useQuery({
-    queryKey: ["rfq-review", "count"],
+    queryKey: ["rfq-review", "status"],
     enabled,
-    refetchInterval: 30_000,
+    refetchInterval: 60_000,
     refetchOnWindowFocus: true,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("admin_rfq_pending_count");
-      if (error) throw new Error(error.message);
-      return (data as number) ?? 0;
+    queryFn: async (): Promise<RfqReviewStatus> => {
+      const { data, error } = await supabase.rpc("admin_rfq_review_status" as never);
+      if (error) throw new Error((error as { message: string }).message);
+      const j = (data ?? {}) as { pending?: number; overdue?: number; overdue_hours?: number; oldest_at?: string | null };
+      return { pending: j.pending ?? 0, overdue: j.overdue ?? 0, overdueHours: j.overdue_hours ?? 4, oldestAt: j.oldest_at ?? null };
     },
   });
 }

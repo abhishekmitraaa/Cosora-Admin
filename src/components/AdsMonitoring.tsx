@@ -1,21 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { CalendarRange, IndianRupee, MousePointerClick, Eye } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { fetchVendorsByIds } from "@/lib/vendors";
 import {
   attentionFlag,
-  bookedBetween,
   ctr,
   formatCtr,
   inr,
   istDayLabel,
   istMonthLabel,
-  monthWindow,
-  rollUpByVendor,
   schedule,
-  todayWindow,
   FLAG_MIN_IMPRESSIONS,
-  type PaidOrder,
 } from "@/lib/adsAnalytics";
 import {
   Badge,
@@ -31,13 +25,44 @@ import {
   Stat,
   Table,
 } from "@/components/ui";
-import { readAllPages } from "@/lib/readAllPages";
+
+/** What admin_ads_monitoring() returns (buyer repo migration 20261205120000; review AR2-M3). */
+interface Monitoring {
+  booked_today_rupees: number;
+  booked_month_rupees: number;
+  impressions: number;
+  clicks: number;
+  active_campaigns: number;
+  leaderboard_total: number;
+  leaderboard: {
+    vendor_id: string; brand_name: string | null; city: string | null; campaigns: number; active_campaigns: number;
+    impressions: number; clicks: number; flagged: number;
+  }[];
+  running_total: number;
+  running: {
+    id: string; title: string; placement: string | null; brand_name: string | null; daily_budget: number | null;
+    starts_at: string; ends_at: string;
+  }[];
+  flagged_total: number;
+  flagged: { id: string; title: string; status: string; brand_name: string | null; impressions: number; clicks: number }[];
+}
+
+/** "Showing the first 100 of 340" under a list the database cut short. */
+function Partial({ shown, total }: { shown: number; total: number }) {
+  if (total <= shown) return null;
+  return (
+    <p className="mt-2 text-2xs text-ink-faint">
+      Showing the first {shown.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")}.
+    </p>
+  );
+}
 
 /**
  * B1 - AGGREGATE ADS DASHBOARD. Real rows, no schema change, no seed.
  *
- * Everything on this screen is computed in src/lib/adsAnalytics.ts, which
- * carries the long note on what this schema can and cannot support. The two
+ * The figures are counted by admin_ads_monitoring() (buyer repo migration
+ * 20261205120000, review AR2-M3); src/lib/adsAnalytics.ts carries the display
+ * helpers and the long note on what this schema can and cannot support. The two
  * honesty points that shape the whole layout:
  *
  *   - There is no running spend. Cosora ads are prepaid at a flat rate per
@@ -52,66 +77,30 @@ import { readAllPages } from "@/lib/readAllPages";
  * `ads` section's role gate from the page that mounts it.
  */
 export default function AdsMonitoring() {
+  // Counted in the database (AR2-M3): the tab used to download every campaign and every paid order and add them up
+  // here, which grew with every campaign ever run.
   const data = useQuery({
     queryKey: ["ads-monitoring"],
-    queryFn: async () => {
-      // Every campaign, not one status tab: a monitoring view that hid paused
-      // and rejected campaigns would report a platform CTR that quietly
-      // excluded the campaigns most likely to be underperforming.
-      // Every row, 1,000 a page (AR-M23: a single read stopped silently at 1,000).
-      const [rows, orders] = await Promise.all([
-        readAllPages((from, to) =>
-          supabase
-            .from("advertisements")
-            .select(
-              "id, title, status, vendor_id, placement, daily_budget, impressions, clicks, starts_at, ends_at",
-            )
-            .order("impressions", { ascending: false })
-            .order("id", { ascending: true })
-            .range(from, to),
-        ),
-        readAllPages((from, to) =>
-          supabase
-            .from("ad_orders")
-            .select("amount, status, paid_at, created_at, payment_mode")
-            .eq("status", "paid")
-            .order("created_at", { ascending: true })
-            .order("order_id", { ascending: true })
-            .range(from, to),
-        ),
-      ]);
-      const vendors = await fetchVendorsByIds(rows.map((r) => r.vendor_id));
-      return { rows, orders: orders as unknown as PaidOrder[], vendors };
+    queryFn: async (): Promise<Monitoring> => {
+      const { data: m, error } = await supabase.rpc("admin_ads_monitoring" as never);
+      if (error) throw new Error((error as { message: string }).message);
+      return m as unknown as Monitoring;
     },
   });
 
   if (data.isLoading) return <SkeletonList rows={4} height="h-28" />;
   if (data.error) return <ErrorNote message={(data.error as Error).message} />;
 
-  const { rows, orders, vendors } = data.data!;
-
+  const m = data.data!;
   const now = new Date();
-  const [dayFrom, dayTo] = todayWindow(now);
-  const [monthFrom, monthTo] = monthWindow(now);
-  const bookedToday = bookedBetween(orders, dayFrom, dayTo);
-  const bookedMonth = bookedBetween(orders, monthFrom, monthTo);
-
-  const active = rows.filter((r) => r.status === "active");
-  const impressions = rows.reduce((s, r) => s + r.impressions, 0);
-  const clicks = rows.reduce((s, r) => s + r.clicks, 0);
+  const impressions = Number(m.impressions);
+  const clicks = Number(m.clicks);
   const platformCtr = ctr(clicks, impressions);
-
-  const leaderboard = rollUpByVendor(rows);
-  const flagged = rows
-    .map((r) => ({ ad: r, ...attentionFlag(r) }))
-    .filter((r) => r.flag !== null);
-
-  // Live campaigns with dates, worst-progressed first, so the ones with the
-  // most run left to deliver are what an ops person sees before scrolling.
-  const running = active
-    .map((ad) => ({ ad, sched: schedule(ad, now.getTime()) }))
-    .filter((r) => r.sched.fraction !== null)
-    .sort((a, b) => (a.sched.fraction ?? 0) - (b.sched.fraction ?? 0));
+  const leaderboard = m.leaderboard.map((v) => ({ ...v, ctr: ctr(Number(v.clicks), Number(v.impressions)) }));
+  const flagged = m.flagged.map((ad) => ({ ad, ...attentionFlag({ impressions: Number(ad.impressions), clicks: Number(ad.clicks) }) }));
+  // Live campaigns with dates, the least-run first (the database's order), so the ones with the most run left to
+  // deliver are what an ops person sees before scrolling.
+  const running = m.running.map((ad) => ({ ad, sched: schedule(ad, now.getTime()) }));
 
   return (
     <Stack>
@@ -119,20 +108,20 @@ export default function AdsMonitoring() {
         <Stat
           icon={<IndianRupee size={18} />}
           label="Booked today"
-          value={inr(bookedToday)}
+          value={inr(Number(m.booked_today_rupees))}
           sub={`${istDayLabel(now)} · live money, India time`}
         />
         <Stat
           icon={<CalendarRange size={18} />}
           label="Booked this month"
-          value={inr(bookedMonth)}
+          value={inr(Number(m.booked_month_rupees))}
           sub={`${istMonthLabel(now)} · live money`}
         />
         <Stat
           icon={<Eye size={18} />}
           label="Impressions, all time"
           value={impressions.toLocaleString("en-IN")}
-          sub={`${active.length} campaign${active.length === 1 ? "" : "s"} active now`}
+          sub={`${m.active_campaigns} campaign${m.active_campaigns === 1 ? "" : "s"} active now`}
         />
         <Stat
           icon={<MousePointerClick size={18} />}
@@ -167,28 +156,27 @@ export default function AdsMonitoring() {
         ) : (
           <Table head={["Vendor", "Campaigns", "Impressions", "Clicks", "CTR", "Needs a look"]}>
             {leaderboard.map((v) => {
-              const vendor = vendors.get(v.vendorId);
               return (
-                <tr key={v.vendorId} className={ROW_HOVER}>
+                <tr key={v.vendor_id} className={ROW_HOVER}>
                   <td className="px-3 py-2">
                     <span className="font-medium text-ink">
-                      {vendor?.brand_name ?? "Unknown vendor"}
+                      {v.brand_name ?? "Unknown vendor"}
                     </span>
-                    {vendor?.city && (
-                      <span className="block text-2xs text-ink-faint">{vendor.city}</span>
+                    {v.city && (
+                      <span className="block text-2xs text-ink-faint">{v.city}</span>
                     )}
                   </td>
                   <td className="px-3 py-2 tabular-nums text-ink-muted">
                     {v.campaigns}
-                    {v.activeCampaigns > 0 && (
-                      <span className="text-2xs text-ink-faint"> ({v.activeCampaigns} active)</span>
+                    {v.active_campaigns > 0 && (
+                      <span className="text-2xs text-ink-faint"> ({v.active_campaigns} active)</span>
                     )}
                   </td>
                   <td className="px-3 py-2 tabular-nums text-ink-muted">
-                    {v.impressions.toLocaleString("en-IN")}
+                    {Number(v.impressions).toLocaleString("en-IN")}
                   </td>
                   <td className="px-3 py-2 tabular-nums text-ink-muted">
-                    {v.clicks.toLocaleString("en-IN")}
+                    {Number(v.clicks).toLocaleString("en-IN")}
                   </td>
                   <td className="px-3 py-2 tabular-nums">
                     {v.ctr === null ? (
@@ -211,6 +199,7 @@ export default function AdsMonitoring() {
             })}
           </Table>
         )}
+        <Partial shown={m.leaderboard.length} total={Number(m.leaderboard_total)} />
       </Panel>
 
       <Panel
@@ -225,13 +214,12 @@ export default function AdsMonitoring() {
         ) : (
           <div className="divide-y divide-line">
             {running.map(({ ad, sched }) => {
-              const vendor = vendors.get(ad.vendor_id);
               return (
                 <div key={ad.id} className="grid gap-3 py-3 sm:grid-cols-[1fr_16rem] sm:items-center">
                   <div className="min-w-0">
                     <div className="truncate text-sm font-medium text-ink">{ad.title}</div>
                     <div className="mt-0.5 truncate text-2xs text-ink-faint">
-                      {vendor?.brand_name ?? "Unknown vendor"}
+                      {ad.brand_name ?? "Unknown vendor"}
                       {ad.placement ? ` · ${ad.placement}` : ""}
                     </div>
                   </div>
@@ -258,6 +246,7 @@ export default function AdsMonitoring() {
             })}
           </div>
         )}
+        <Partial shown={m.running.length} total={Number(m.running_total)} />
       </Panel>
 
       <Panel
@@ -295,17 +284,18 @@ export default function AdsMonitoring() {
                     {ad.status !== "active" && <Badge>{ad.status}</Badge>}
                   </div>
                   <div className="mt-0.5 text-2xs text-ink-faint">
-                    {vendors.get(ad.vendor_id)?.brand_name ?? "Unknown vendor"} · {why}
+                    {ad.brand_name ?? "Unknown vendor"} · {why}
                   </div>
                 </div>
                 <div className="text-right text-2xs tabular-nums text-ink-muted">
-                  <div>{ad.impressions.toLocaleString("en-IN")} impressions</div>
-                  <div>{ad.clicks.toLocaleString("en-IN")} clicks</div>
+                  <div>{Number(ad.impressions).toLocaleString("en-IN")} impressions</div>
+                  <div>{Number(ad.clicks).toLocaleString("en-IN")} clicks</div>
                 </div>
               </Card>
             ))}
           </div>
         )}
+        <Partial shown={m.flagged.length} total={Number(m.flagged_total)} />
       </Panel>
     </Stack>
   );

@@ -56,9 +56,6 @@
  * only, never per campaign.
  */
 
-/** Rupees, from a paise column. `ad_orders.amount` is the only paise column. */
-export const paiseToRupees = (paise: number) => paise / 100;
-
 const DAY_MS = 86_400_000;
 
 /* ------------------------------------------------------------------ *
@@ -150,55 +147,8 @@ export function schedule(
  * Revenue windows
  * ------------------------------------------------------------------ */
 
-export interface PaidOrder {
-  amount: number; // PAISE
-  status: string;
-  paid_at: string | null;
-  created_at: string;
-  /** live, test, demo or free (AR-H13). Booked money counts live and free only, as Payments does. */
-  payment_mode?: string | null;
-}
-
-/**
- * `paid_at` is the moment the money landed and is the right clock for a
- * revenue window. It is nullable on rows the webhook has not stamped, so
- * `created_at` is the documented fallback - the same fallback Reports.tsx
- * already uses, kept identical so the two screens cannot disagree.
- */
-const orderClock = (o: PaidOrder) => new Date(o.paid_at ?? o.created_at).getTime();
-
-export function bookedBetween(orders: PaidOrder[], fromMs: number, toMs: number): number {
-  let rupees = 0;
-  for (const o of orders) {
-    if (o.status !== "paid") continue;
-    if (o.payment_mode && o.payment_mode !== "live" && o.payment_mode !== "free") continue;
-    const t = orderClock(o);
-    if (t >= fromMs && t < toMs) rupees += paiseToRupees(o.amount);
-  }
-  return rupees;
-}
-
-/**
- * India-time boundaries (AR-M23): Cosora counts days in IST whatever the admin's browser
- * says, so "today" is the same figure for every admin and matches Payments and Reports.
- */
-const IST_OFFSET_MS = 330 * 60_000;
-const istParts = (now: Date) => {
-  const shifted = new Date(now.getTime() + IST_OFFSET_MS);
-  return { y: shifted.getUTCFullYear(), m: shifted.getUTCMonth(), d: shifted.getUTCDate() };
-};
-
-export function todayWindow(now = new Date()): [number, number] {
-  const { y, m, d } = istParts(now);
-  const start = Date.UTC(y, m, d) - IST_OFFSET_MS;
-  return [start, start + DAY_MS];
-}
-
-export function monthWindow(now = new Date()): [number, number] {
-  const { y, m } = istParts(now);
-  return [Date.UTC(y, m, 1) - IST_OFFSET_MS, Date.UTC(y, m + 1, 1) - IST_OFFSET_MS];
-}
-
+/** Booked money and the per-seller figures are counted by admin_ads_monitoring() (buyer repo migration
+ *  20261205120000, review AR2-M3); India-day labels stay here. */
 export const istDayLabel = (now = new Date()) =>
   new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(now);
 export const istMonthLabel = (now = new Date()) =>
@@ -256,63 +206,6 @@ export function attentionFlag(ad: { impressions: number; clicks: number }): Flag
 /* ------------------------------------------------------------------ *
  * Per-vendor rollup
  * ------------------------------------------------------------------ */
-
-export interface VendorPerformance {
-  vendorId: string;
-  campaigns: number;
-  activeCampaigns: number;
-  impressions: number;
-  clicks: number;
-  ctr: number | null;
-  flagged: number;
-}
-
-export function rollUpByVendor(
-  ads: {
-    vendor_id: string;
-    status: string;
-    impressions: number;
-    clicks: number;
-  }[],
-): VendorPerformance[] {
-  const byVendor = new Map<string, VendorPerformance>();
-  for (const ad of ads) {
-    let row = byVendor.get(ad.vendor_id);
-    if (!row) {
-      row = {
-        vendorId: ad.vendor_id,
-        campaigns: 0,
-        activeCampaigns: 0,
-        impressions: 0,
-        clicks: 0,
-        ctr: null,
-        flagged: 0,
-      };
-      byVendor.set(ad.vendor_id, row);
-    }
-    row.campaigns += 1;
-    if (ad.status === "active") row.activeCampaigns += 1;
-    row.impressions += ad.impressions;
-    row.clicks += ad.clicks;
-    if (attentionFlag(ad).flag !== null) row.flagged += 1;
-  }
-
-  const rows = [...byVendor.values()];
-  for (const r of rows) r.ctr = ctr(r.clicks, r.impressions);
-
-  /**
-   * Vendors with no impressions sort LAST, not first. Their `ctr` is null,
-   * which a naive numeric sort would treat as zero and place at the bottom of a
-   * descending list beside genuinely poor performers - two very different
-   * states. Unmeasured is its own bucket, after every measured one.
-   */
-  return rows.sort((a, b) => {
-    if (a.ctr === null && b.ctr === null) return b.impressions - a.impressions;
-    if (a.ctr === null) return 1;
-    if (b.ctr === null) return -1;
-    return b.ctr - a.ctr;
-  });
-}
 
 /** Rupees, Indian digit grouping, no decimals. One formatter for all money. */
 export function inr(rupees: number): string {

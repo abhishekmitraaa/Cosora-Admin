@@ -15,9 +15,12 @@ import { fetchAccountStatuses } from "./accounts";
  *
  * 2. Nothing on a conversation says which side is the buyer. The only honest
  *    signal is whether a participant has a `vendor_profiles` row, so that is
- *    what decides it. When neither or both do (data we shouldn't see, but might),
- *    callers must fall back to neutral "Participant A / B" labels rather than
- *    guess — blocking the wrong person is not a recoverable mistake.
+ *    what decides it. When neither or both do, callers must not guess: blocking
+ *    the wrong person is not a recoverable mistake. That is common, not rare
+ *    (4 of 7 production chats on 2026-12-04: sellers buy from sellers, and
+ *    Register's Seller tick leaves a bare vendor_profiles row), so the review
+ *    queue offers "Block <name>" for each person and the reviewer says which
+ *    role they played (AR2-M2).
  */
 
 export interface Participant {
@@ -79,7 +82,7 @@ export function participantLabel(p: Participant | undefined, id: string): string
 /**
  * Which participant is the buyer and which is the vendor.
  * `resolved` is false when the pair can't be told apart — the caller must then
- * refuse to offer "Block buyer" / "Block vendor" rather than pick one.
+ * not label them, and asks the reviewer instead of picking a side.
  */
 export interface Sides {
   buyer: Participant | undefined;
