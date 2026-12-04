@@ -9,6 +9,20 @@ entry in each, from that repo's point of view.
 
 ---
 
+- 2026-12-05 (branch `fix/admin-review2-low-2026-12-05`; database in textile-spark-net migration `20261205140000`;
+  **LIVE 2026-12-05 (main `ffab9e9`)**)
+  **Admin review 2026-12-04, second pass: the Low items (AR2-L1, L4, L6, L7 here; L2, L3, L5 in the database).**
+  - `useUnsavedChanges`: a confirmed link out of an edited page takes the guard history entry off first, so Back lands
+    on that page once (it showed it twice); `leavingRef` stops the Back handler asking again while the router
+    re-renders.
+  - Ad review: the oldest wait reads in days past 48 hours.
+  - Products: Approve asks first ("Approve anyway") when a listing has no photo, no price or no category.
+  - `src/lib/database.types.ts` regenerated from production (public schema); 41 `as never` casts removed (25 function
+    names, 16 argument objects); `saveAttribute`, the category picture setter and `saveReason` cast one nullable
+    argument each, with a note.
+  - The database side: browsers can no longer call seven superseded admin functions; CSP reports are pruned after 90
+    days; a seal campaign approved before its start gets the badge when it starts.
+
 - 2026-12-05 (branch `fix/admin-review2-medium-2026-12-05`; database in textile-spark-net migrations `20261205120000`,
   `20261205130000`; **LIVE 2026-12-05 (main `9bace75`)**)
   **Admin review 2026-12-04, second pass: the Medium items (AR2-M1–M4).**
