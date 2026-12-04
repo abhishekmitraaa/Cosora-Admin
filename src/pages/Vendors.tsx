@@ -85,7 +85,7 @@ export default function Vendors() {
     placeholderData: keepPreviousData,
     staleTime: 60_000,
     queryFn: async ({ pageParam }): Promise<VendorListRow[]> => {
-      const { data, error } = await supabase.rpc("admin_vendor_list" as never, {
+      const { data, error } = await supabase.rpc("admin_vendor_list", {
         p_search: search || null,
         p_onboarding: onboarding,
         p_after_brand: pageParam?.key ?? null,

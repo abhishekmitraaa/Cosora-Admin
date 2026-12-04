@@ -41,6 +41,7 @@ import {
 import { useUrlState } from "@/hooks/useUrlState";
 import { afterCursor, defaultQueueSort, mergeQueuePages, nextCursor, QUEUE_PAGE, QUEUE_SORTS, type QueueCursor, type QueueSort, dropFromQueue } from "@/lib/queuePaging";
 import { QueueSortToggle } from "@/components/QueueSortToggle";
+import { useConfirm } from "@/components/Confirm";
 import { siteProductUrl } from "@/lib/site";
 
 // "paused" (subscriptions P4): over the vendor's plan limit, hidden from buyers until the
@@ -201,10 +202,29 @@ export default function Products() {
     setDialog({ kind, product });
   }
 
-  function approve(p: ProductRow, confirmed = false) {
+  const ask = useConfirm();
+  /** What a buyer would miss on the listing: approving one of these is asked first (AR2-L6). */
+  function gaps(p: ProductRow): string[] {
+    const out: string[] = [];
+    if (!p.images || p.images.length === 0) out.push("no photo");
+    if (p.price_value == null) out.push("no price");
+    if (!p.category) out.push("no category");
+    return out;
+  }
+
+  async function approve(p: ProductRow, confirmed = false) {
     if (p.status === "rejected" && !confirmed) {
       setOverturn(p);
       return;
+    }
+    const missing = gaps(p);
+    if (!confirmed && missing.length > 0) {
+      const ok = await ask({
+        title: `Approve "${p.name}" as it is?`,
+        message: `It has ${missing.join(", ")}. Buyers will see it like that. Reject it with a reason instead if the seller should add ${missing.length === 1 ? "it" : "them"} first.`,
+        confirmLabel: "Approve anyway",
+      });
+      if (!ok) return;
     }
     moderate.mutate(
       { id: p.id, from: p.status, status: "live", rejection_reason: null, rev: p.rev },

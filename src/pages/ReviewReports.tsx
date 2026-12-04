@@ -91,12 +91,12 @@ export default function ReviewReports() {
     queryKey: ["review-reports", status],
     initialPageParam: null as { at: string; id: string } | null,
     queryFn: async ({ pageParam }) => {
-      const { data, error } = await supabase.rpc("admin_review_reports_list" as never, {
+      const { data, error } = await supabase.rpc("admin_review_reports_list", {
         p_status: status,
         p_before_at: pageParam?.at ?? null,
         p_before_id: pageParam?.id ?? null,
         p_limit: REPORTS_PAGE,
-      } as never);
+      });
       if (error) throw new Error((error as { message: string }).message);
       return (data ?? []) as unknown as Report[];
     },
@@ -121,7 +121,7 @@ export default function ReviewReports() {
   const decide = useMutation({
     mutationFn: async (v: { group: Group; action: "remove" | "dismiss"; note?: string }) => {
       // Only the reports on screen are decided (AR-M16): one filed since stays open for its own look.
-      const { error } = await supabase.rpc("admin_review_report_decide" as never, {
+      const { error } = await supabase.rpc("admin_review_report_decide", {
         p_kind: v.group.kind,
         p_review_id: v.group.reviewId,
         p_action: v.action,

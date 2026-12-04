@@ -82,7 +82,7 @@ export default function AdsMonitoring() {
   const data = useQuery({
     queryKey: ["ads-monitoring"],
     queryFn: async (): Promise<Monitoring> => {
-      const { data: m, error } = await supabase.rpc("admin_ads_monitoring" as never);
+      const { data: m, error } = await supabase.rpc("admin_ads_monitoring");
       if (error) throw new Error((error as { message: string }).message);
       return m as unknown as Monitoring;
     },

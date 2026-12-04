@@ -113,6 +113,13 @@ const ACTION_COPY: Record<ActionKind, { title: string; confirm: string; blurb: s
   },
 };
 
+/** "5.2 h" under two days, then whole days ("55 days"), never "1331.2h" (AR2-L4). */
+function waitLabel(hours: number): string {
+  if (hours < 48) return `${Math.round(hours * 10) / 10} h`;
+  const days = Math.floor(hours / 24);
+  return `${days} days`;
+}
+
 export default function AdReviewQueue() {
   const role = useRole();
   const qc = useQueryClient();
@@ -250,9 +257,7 @@ export default function AdReviewQueue() {
           // The oldest wait, not the average: an average hides the one campaign
           // that has been sitting for three days behind twenty fresh ones.
           sub={
-            m?.oldest_waiting_hours != null
-              ? `oldest waiting ${m.oldest_waiting_hours}h`
-              : undefined
+            m?.oldest_waiting_hours != null ? `oldest waiting ${waitLabel(Number(m.oldest_waiting_hours))}` : undefined
           }
         />
         <Stat label="Changes requested" value={String(counts.changes_requested ?? 0)} />

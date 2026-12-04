@@ -147,13 +147,13 @@ export function useLedger(filters: LedgerFilters) {
     queryKey: ["payments-ledger", filters],
     initialPageParam: null as Cursor | null,
     queryFn: async ({ pageParam }): Promise<LedgerRow[]> => {
-      const { data, error } = await supabase.rpc("admin_payments_ledger" as never, {
+      const { data, error } = await supabase.rpc("admin_payments_ledger", {
         ...rpcArgs(filters),
         p_modes: filters.mode && filters.mode !== "all" ? [filters.mode] : undefined,
         p_cursor_at: pageParam?.at,
         p_cursor_key: pageParam?.key,
         p_limit: LEDGER_PAGE,
-      } as never);
+      });
       if (error) throw new Error((error as { message: string }).message);
       return (data ?? []) as unknown as LedgerRow[];
     },
@@ -201,7 +201,7 @@ export async function refundAdOrder(orderId: string, amountPaise?: number, note?
 
 /** A paid ad order flagged for refund needs none (the campaign was fixed, or Cosora keeps the money). In the Admin Log. */
 export async function resolveAdOrder(orderId: string, note: string): Promise<void> {
-  const { error } = await supabase.rpc("admin_ad_order_resolve" as never, { p_order_id: orderId, p_note: note } as never);
+  const { error } = await supabase.rpc("admin_ad_order_resolve", { p_order_id: orderId, p_note: note });
   if (error) throw new Error((error as { message: string }).message);
 }
 

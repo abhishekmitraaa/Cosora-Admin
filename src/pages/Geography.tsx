@@ -81,7 +81,7 @@ export default function Geography() {
     queryKey: ["geography-vendors"],
     // Every vendor, grouped by place in the database (AR-M09): reading the rows stopped at 1,000.
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("admin_vendor_location_counts" as never);
+      const { data, error } = await supabase.rpc("admin_vendor_location_counts");
       if (error) throw new Error(error.message);
       return ((data ?? []) as { city: string | null; state: string | null; n: number }[]).map((g) => ({
         city: g.city,

@@ -181,7 +181,7 @@ export function useSwapReasons() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ a, b }: { a: string; b: string }) => {
-      const { error } = await supabase.rpc("admin_product_reasons_swap" as never, { p_a: a, p_b: b } as never);
+      const { error } = await supabase.rpc("admin_product_reasons_swap", { p_a: a, p_b: b });
       if (error) throw new Error((error as { message: string }).message);
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: REASONS_KEY }),

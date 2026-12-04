@@ -63,10 +63,10 @@ export async function saveFeatureFlag(
   reason: string,
   expectedUpdatedAt: string,
 ): Promise<void> {
-  const { error } = await supabase.rpc("admin_feature_flag_set" as never, {
+  const { error } = await supabase.rpc("admin_feature_flag_set", {
     p_key: key, p_enabled: enabled, p_allow_profile_ids: allowProfileIds, p_reason: reason,
     p_expected_updated_at: expectedUpdatedAt,
-  } as never);
+  });
   if (error) throw new Error(describeWriteError(error as Parameters<typeof describeWriteError>[0]));
 }
 

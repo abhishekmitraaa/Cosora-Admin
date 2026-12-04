@@ -88,7 +88,7 @@ export default function ChatReview() {
       // first. The RPC returns the four embeds flattened; they are folded back
       // into the shape this page renders. Each marker column is NOT NULL in its
       // own table, so null means "no joined row", which is what a null embed meant.
-      const { data: raw, error } = await supabase.rpc("admin_conversation_review_page" as never, {
+      const { data: raw, error } = await supabase.rpc("admin_conversation_review_page", {
         p_status: tab,
         p_before_at: pageParam?.at ?? null,
         p_before_id: pageParam?.id ?? null,

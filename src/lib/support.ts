@@ -402,7 +402,7 @@ function fail(error: { message: string; code?: string } | null): void {
  * otherwise with "Another staff member has this request."
  */
 export async function claimTicket(ticketId: string, takeOver = false): Promise<void> {
-  const { error } = await supabase.rpc("admin_support_claim" as never, { p_ticket_id: ticketId, p_take_over: takeOver } as never);
+  const { error } = await supabase.rpc("admin_support_claim", { p_ticket_id: ticketId, p_take_over: takeOver });
   fail(error as { message: string; code?: string } | null);
 }
 

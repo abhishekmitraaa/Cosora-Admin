@@ -268,7 +268,7 @@ export default function SystemHealth() {
   const usage = useQuery({
     queryKey: ["admin_embedding_usage", USAGE_DAYS],
     queryFn: async (): Promise<UsageRow[]> => {
-      const { data, error } = await supabase.rpc("admin_embedding_usage" as never, { p_days: USAGE_DAYS } as never);
+      const { data, error } = await supabase.rpc("admin_embedding_usage", { p_days: USAGE_DAYS });
       if (error) throw new Error((error as { message: string }).message);
       return (data ?? []) as UsageRow[];
     },
@@ -277,7 +277,7 @@ export default function SystemHealth() {
   const csp = useQuery({
     queryKey: ["admin_csp_violations"],
     queryFn: async (): Promise<CspRow[]> => {
-      const { data, error } = await supabase.rpc("admin_csp_violations" as never, { p_limit: 100 } as never);
+      const { data, error } = await supabase.rpc("admin_csp_violations", { p_limit: 100 });
       if (error) throw new Error((error as { message: string }).message);
       return (data ?? []) as CspRow[];
     },
@@ -287,7 +287,7 @@ export default function SystemHealth() {
   const vitals = useQuery({
     queryKey: ["admin_web_vitals_summary", VITALS_DAYS],
     queryFn: async (): Promise<VitalsRow[]> => {
-      const { data, error } = await supabase.rpc("admin_web_vitals_summary" as never, { p_days: VITALS_DAYS } as never);
+      const { data, error } = await supabase.rpc("admin_web_vitals_summary", { p_days: VITALS_DAYS });
       if (error) throw new Error((error as { message: string }).message);
       return (data ?? []) as VitalsRow[];
     },

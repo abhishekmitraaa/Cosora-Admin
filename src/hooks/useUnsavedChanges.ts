@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 
 const MESSAGE = "You have unsaved changes on this page. Leave without saving?";
 
@@ -14,9 +15,16 @@ const MESSAGE = "You have unsaved changes on this page. Leave without saving?";
 export function useUnsavedChanges(dirty: boolean) {
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
+  // Set while leaving by a confirmed link: renders reset dirtyRef from `dirty`, and the router re-renders during the
+  // Back that removes the guard entry, so dirtyRef alone let onPop ask again and step back a second time.
+  const leavingRef = useRef(false);
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
 
   useEffect(() => {
     if (!dirty) return;
+    leavingRef.current = false;
 
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
@@ -30,9 +38,23 @@ export function useUnsavedChanges(dirty: boolean) {
       const url = new URL(a.href, window.location.href);
       if (url.origin !== window.location.origin) return;
       if (url.pathname === window.location.pathname && url.search === window.location.search) return;
-      if (!window.confirm(MESSAGE)) {
-        e.preventDefault();
-        e.stopPropagation();
+      e.preventDefault();
+      e.stopPropagation();
+      if (!window.confirm(MESSAGE)) return;
+      // Leaving: take the guard entry off first, then go, so the next page's Back lands on this page once. Going
+      // straight from the guard entry left it behind, and Back showed this page twice (AR2-L1, 2026-12-05).
+      dirtyRef.current = false;
+      leavingRef.current = true;
+      const to = url.pathname + url.search + url.hash;
+      if (window.history.state?.cosoraUnsaved === marker) {
+        const go = () => {
+          window.removeEventListener("popstate", go);
+          navigateRef.current(to);
+        };
+        window.addEventListener("popstate", go);
+        window.history.back();
+      } else {
+        navigateRef.current(to);
       }
     };
 
@@ -41,7 +63,7 @@ export function useUnsavedChanges(dirty: boolean) {
     window.history.pushState({ ...window.history.state, cosoraUnsaved: marker }, "");
     const onPop = () => {
       if (window.history.state?.cosoraUnsaved === marker) return;
-      if (!dirtyRef.current) return;
+      if (leavingRef.current || !dirtyRef.current) return;
       if (window.confirm(MESSAGE)) {
         // Let the Back through: one more step past the page's own entry.
         dirtyRef.current = false;

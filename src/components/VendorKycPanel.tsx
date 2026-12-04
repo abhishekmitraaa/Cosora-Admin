@@ -189,7 +189,7 @@ export default function VendorKycPanel({ vendorId }: { vendorId: string }) {
       /** The document's reviewed_at as the moderator saw it (null: unreviewed). Refused if it moved (AR-M15). */
       seen: string | null;
     }) => {
-      const { error } = await supabase.rpc("set_vendor_document_verified" as never, {
+      const { error } = await supabase.rpc("set_vendor_document_verified", {
         p_doc_id: id,
         p_verified: verified,
         p_reason: reason ?? null,

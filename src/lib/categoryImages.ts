@@ -124,7 +124,7 @@ export function useSetCategoryImage() {
   return useMutation({
     mutationFn: async ({ slot, surface, file }: { slot: string; surface: SlotSurface; file: File | null }): Promise<SetResult> => {
       const uploaded = file ? await uploadPicture(file, surface) : null;
-      const { data, error } = await supabase.rpc("admin_category_image_set", { p_slot: slot, p_image_path: uploaded });
+      const { data, error } = await supabase.rpc("admin_category_image_set", { p_slot: slot, p_image_path: uploaded as string } /* null clears the slot: the generated types can't say an argument takes null */);
       if (error) {
         if (uploaded) await removePicture(uploaded);
         throw new Error(error.message);

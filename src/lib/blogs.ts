@@ -445,7 +445,7 @@ export async function cleanupBlogImages(candidates: string[], kept: string[]): P
   const keep = new Set(kept);
   const maybe = [...new Set(candidates)].filter((x) => !keep.has(x));
   if (maybe.length === 0) return null;
-  const { data, error } = await supabase.rpc("admin_blog_unused_images" as never, { p_paths: maybe } as never);
+  const { data, error } = await supabase.rpc("admin_blog_unused_images", { p_paths: maybe });
   if (error) return (error as { message: string }).message;
   const unused = (data ?? []) as string[];
   const failures = (await Promise.all(unused.map((x) => removeBlogImage(x)))).filter(Boolean) as string[];

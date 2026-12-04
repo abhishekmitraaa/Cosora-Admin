@@ -67,7 +67,7 @@ export async function fetchAttributes(): Promise<AttributeRow[]> {
 
 /** Saves an existing question (p_id) or adds one (p_id null). Returns the question's id. */
 export async function saveAttribute(id: string | null, row: Record<string, unknown>): Promise<string> {
-  const { data, error } = await supabase.rpc("admin_attribute_save", { p_id: id, p_row: row as never });
+  const { data, error } = await supabase.rpc("admin_attribute_save", { p_id: id as string, p_row: row as never } /* null p_id adds a question: the generated types can't say an argument takes null */);
   if (error) throw error;
   return data as string;
 }

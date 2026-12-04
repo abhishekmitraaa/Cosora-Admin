@@ -141,12 +141,12 @@ export async function reviewPhoto(
   /** The photo's status as the moderator saw it: refused if a colleague decided it since (AR-M15). */
   from: "under_review" | "live",
 ): Promise<void> {
-  const { error } = await supabase.rpc("admin_premises_photo_review" as never, {
+  const { error } = await supabase.rpc("admin_premises_photo_review", {
     p_photo: photoId,
     p_approve: approve,
     p_reason: reason?.trim() ?? "",
     p_from: from,
-  } as never);
+  });
   if (error) throw new Error((error as { message: string }).message);
 }
 

@@ -93,12 +93,12 @@ export function BillingIncidentsPanel({ writable }: { writable: boolean }) {
     queryKey: ["billing-incidents", showResolved],
     initialPageParam: null as { at: string; id: string } | null,
     queryFn: async ({ pageParam }): Promise<Incident[] | null> => {
-      const { data, error } = await supabase.rpc("admin_billing_incidents" as never, {
+      const { data, error } = await supabase.rpc("admin_billing_incidents", {
         p_open_only: !showResolved,
         p_before_at: pageParam?.at ?? null,
         p_before_id: pageParam?.id ?? null,
         p_limit: INCIDENTS_PAGE,
-      } as never);
+      });
       const err = error as { code?: string; message: string } | null;
       // Not applied yet (PGRST202), or a role that doesn't see billing (42501).
       if (err?.code === "PGRST202" || err?.code === "42501") return null;

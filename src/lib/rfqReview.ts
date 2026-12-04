@@ -63,7 +63,7 @@ export async function fetchSubmissions(
   state: SubmissionState,
   after: SubmissionCursor = null,
 ): Promise<{ rows: RfqSubmission[]; next: SubmissionCursor }> {
-  const { data: raw, error } = await supabase.rpc("admin_rfq_submissions_page" as never, {
+  const { data: raw, error } = await supabase.rpc("admin_rfq_submissions_page", {
     p_state: state,
     p_after_at: after?.at ?? null,
     p_after_id: after?.id ?? null,
@@ -126,7 +126,7 @@ export function useRfqReviewStatus(enabled = true) {
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
     queryFn: async (): Promise<RfqReviewStatus> => {
-      const { data, error } = await supabase.rpc("admin_rfq_review_status" as never);
+      const { data, error } = await supabase.rpc("admin_rfq_review_status");
       if (error) throw new Error((error as { message: string }).message);
       const j = (data ?? {}) as { pending?: number; overdue?: number; overdue_hours?: number; oldest_at?: string | null };
       return { pending: j.pending ?? 0, overdue: j.overdue ?? 0, overdueHours: j.overdue_hours ?? 4, oldestAt: j.oldest_at ?? null };
@@ -154,7 +154,7 @@ export async function fetchReasons(): Promise<ReviewReason[]> {
 
 export async function saveReason(r: { id: string | null; label: string; buyerMessage: string; active: boolean }): Promise<void> {
   const { error } = await supabase.rpc("admin_rfq_review_reason_save", {
-    p_id: r.id, p_label: r.label, p_buyer_message: r.buyerMessage, p_active: r.active,
+    p_id: r.id as string /* null adds a reason */, p_label: r.label, p_buyer_message: r.buyerMessage, p_active: r.active,
   });
   if (error) throw new Error(error.message);
 }

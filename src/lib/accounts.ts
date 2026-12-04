@@ -27,7 +27,7 @@ export async function fetchAccountStatuses(ids: string[]): Promise<Map<string, s
   // signed-in accounts, staff included. It takes up to 500 ids; 100 a call keeps the old batching.
   const parts = await Promise.all(
     chunks(unique, IN_CHUNK).map(async (part) => {
-      const { data, error } = await supabase.rpc("admin_account_statuses" as never, { p_ids: part } as never);
+      const { data, error } = await supabase.rpc("admin_account_statuses", { p_ids: part });
       if (error) throw new Error((error as { message: string }).message);
       return ((data ?? []) as unknown) as { id: string; account_status: string }[];
     }),

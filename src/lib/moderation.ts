@@ -39,7 +39,7 @@ const KIND: Record<ModeratedTable, "product" | "video" | "catalogue"> = {
 export async function fetchListingRevs(table: ModeratedTable, ids: string[]): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   for (let i = 0; i < ids.length; i += 500) {
-    const { data, error } = await supabase.rpc("admin_listing_revs" as never, { p_kind: KIND[table], p_ids: ids.slice(i, i + 500) } as never);
+    const { data, error } = await supabase.rpc("admin_listing_revs", { p_kind: KIND[table], p_ids: ids.slice(i, i + 500) });
     if (error) throw new Error((error as { message: string }).message);
     for (const r of (data ?? []) as unknown as { listing_id: string; rev: number }[]) out.set(r.listing_id, Number(r.rev));
   }
@@ -56,7 +56,7 @@ export async function moderateFrom(
   rev?: number,
 ): Promise<void> {
   if (rev !== undefined) {
-    const { data, error } = await supabase.rpc("admin_listing_decide" as never, {
+    const { data, error } = await supabase.rpc("admin_listing_decide", {
       p_kind: KIND[table], p_id: id, p_from: from, p_to: patch.status, p_reason: patch.rejection_reason, p_rev: rev,
     } as never);
     if (error) {

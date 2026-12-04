@@ -47,7 +47,7 @@ export function VendorActivityPanels({ vendorId }: { vendorId: string }) {
   const imports = useQuery({
     queryKey: ["vendor-import-batches", vendorId],
     queryFn: async (): Promise<ImportBatch[] | null> => {
-      const { data, error } = await supabase.rpc("admin_vendor_import_batches" as never, { p_vendor: vendorId, p_limit: 20 } as never);
+      const { data, error } = await supabase.rpc("admin_vendor_import_batches", { p_vendor: vendorId, p_limit: 20 });
       if (refused(error)) return null;
       if (error) throw new Error((error as { message: string }).message);
       return (data ?? []) as ImportBatch[];
@@ -56,7 +56,7 @@ export function VendorActivityPanels({ vendorId }: { vendorId: string }) {
   const reveals = useQuery({
     queryKey: ["contact-reveals", vendorId],
     queryFn: async (): Promise<Reveal[] | null> => {
-      const { data, error } = await supabase.rpc("admin_contact_reveals" as never, { p_profile: vendorId, p_limit: 50 } as never);
+      const { data, error } = await supabase.rpc("admin_contact_reveals", { p_profile: vendorId, p_limit: 50 });
       if (refused(error)) return null;
       if (error) throw new Error((error as { message: string }).message);
       return (data ?? []) as Reveal[];
