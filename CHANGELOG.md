@@ -9,6 +9,19 @@ entry in each, from that repo's point of view.
 
 ---
 
+- 2026-12-05 (branch `fix/admin-review2-medium-2026-12-05`; database in textile-spark-net migrations `20261205120000`,
+  `20261205130000`; **LIVE 2026-12-05 (main `9bace75`)**)
+  **Admin review 2026-12-04, second pass: the Medium items (AR2-M1–M4).**
+  - A page that crashes or whose file won't load stays inside the shell with a message (`RouteErrorBoundary`, per
+    section and around the app); it used to empty the whole panel.
+  - Chat review offers "Block <name>" for each person when both or neither have a seller profile, and the reason dialog
+    asks which role they played (`ReasonPicker` `askSide`); blocking was unavailable there.
+  - Ads › Monitoring reads `admin_ads_monitoring()` (lists capped at 100 with full counts) instead of downloading every
+    campaign and paid order; the browser-side totalling helpers in `lib/adsAnalytics.ts` are gone.
+  - `admin_rfq_review_status()` feeds the sidebar count and an alert on every other page while a requirement has
+    waited more than 4 hours; the queue's overdue mark moved from 5 minutes to 4 hours (buyers are now told "a few
+    hours on working days").
+
 - 2026-11-23 (branch `fix/admin-review-low3-2026-11-23`, on top of Low batch 2; database in textile-spark-net migration
   `20261123110000`; **LIVE 2026-11-23 (main `fd35854`)**)
   **Admin review: Low batch 3 (AR-L41–L48, L50–L52).** One in-app confirmation (`useConfirm()`) replaces every browser
