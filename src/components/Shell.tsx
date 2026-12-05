@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Notice, SkeletonList } from "@/components/ui";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { useRfqReviewStatus } from "@/lib/rfqReview";
+import { useAmInboxStatus } from "@/lib/accountManagers";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Newspaper,
@@ -62,7 +63,7 @@ interface NavItem {
   /** Active only on this exact path, so /support is not lit on /support/callbacks. */
   end?: boolean;
   /** Shows the number waiting on staff: support requests, requirements, registrations or premises photos. */
-  badge?: "support" | "rfq" | "registrations" | "photos";
+  badge?: "support" | "rfq" | "registrations" | "photos" | "am";
 }
 
 /**
@@ -115,7 +116,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: "/accounts", section: "accounts", label: "Accounts", icon: UserCog },
       { to: "/customers", section: "customers", label: "Customers", icon: Users },
       { to: "/geography", section: "geography", label: "Geography", icon: Map },
-      { to: "/my-vendors", section: "my-vendors", label: "My vendors", icon: Handshake },
+      { to: "/my-vendors", section: "my-vendors", label: "My vendors", icon: Handshake, badge: "am" },
     ],
   },
   {
@@ -201,11 +202,14 @@ export default function Shell() {
   const rfqStatus = useRfqReviewStatus(canSee(role, "rfq-review")).data;
   const rfqWaiting = rfqStatus?.pending ?? 0;
   const regCounts = useRegistrationCounts(canSee(role, "registrations") || canSee(role, "premises-photos")).data;
+  // Sellers' unread messages and open call requests for the sellers this admin serves (VS-H4).
+  const amInbox = useAmInboxStatus(canSee(role, "my-vendors")).data;
   const badgeCount: Record<NonNullable<NavItem["badge"]>, number> = {
     support: waiting,
     rfq: rfqWaiting,
     registrations: (regCounts?.approval ?? 0) + (regCounts?.documents ?? 0),
     photos: regCounts?.photos ?? 0,
+    am: (amInbox?.unread ?? 0) + (amInbox?.callbacks ?? 0),
   };
 
   const groups = useMemo(

@@ -105,6 +105,23 @@ export function useAmVendors(filter: AmFilter) {
   });
 }
 
+/**
+ * What waits for this staff member among the sellers they serve (VS-H4, buyer repo migration 20261205150000): seller
+ * messages the team hasn't read and open call requests. The sidebar shows it beside My vendors; refreshed every minute.
+ */
+export function useAmInboxStatus(enabled = true) {
+  return useQuery({
+    queryKey: ["am", "inbox-status"],
+    enabled,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    queryFn: async () => {
+      const j = await rpc<{ unread?: number; callbacks?: number; callbacks_due?: number }>("admin_am_inbox_status", {});
+      return { unread: j?.unread ?? 0, callbacks: j?.callbacks ?? 0, callbacksDue: j?.callbacks_due ?? 0 };
+    },
+  });
+}
+
 export function useAmVendor(vendorId: string | null) {
   return useQuery({
     queryKey: ["am", "vendor", vendorId],
