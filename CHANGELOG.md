@@ -9,6 +9,12 @@ entry in each, from that repo's point of view.
 
 ---
 
+- 2026-12-05 (branch `fix/subs-review-leftovers-2026-12-05`; database in textile-spark-net migration `20261205170000`;
+  **LIVE 2026-12-05 (main `7df6ede`)**)
+  **Types follow the subscription clean-up** (vendor subscriptions review VS-D2): `database.types.ts` no longer lists
+  `vendor_subscriptions.account_manager_id` / `real_time_alerts_enabled`, `lead_cap_used()` or `next_invoice_number()`,
+  which the database dropped. Nothing in the panel read them.
+
 - 2026-12-05 (branch `fix/subs-review-2026-12-05`; database in textile-spark-net migration `20261205150000`;
   **LIVE 2026-12-05 (main `906c5d7`)**)
   **My vendors shows what sellers are waiting for** (vendor subscriptions review VS-H4): the sidebar counts sellers'
