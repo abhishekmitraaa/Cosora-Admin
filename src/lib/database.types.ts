@@ -5129,7 +5129,6 @@ export type Database = {
       }
       vendor_subscriptions: {
         Row: {
-          account_manager_id: string | null
           auto_renew: boolean
           billing_cycle: string
           created_at: string
@@ -5138,7 +5137,6 @@ export type Database = {
           id: string
           keep_product_ids: string[] | null
           plan_id: string
-          real_time_alerts_enabled: boolean
           scheduled_billing_cycle: string | null
           scheduled_from: string | null
           scheduled_plan_id: string | null
@@ -5148,7 +5146,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          account_manager_id?: string | null
           auto_renew?: boolean
           billing_cycle?: string
           created_at?: string
@@ -5157,7 +5154,6 @@ export type Database = {
           id?: string
           keep_product_ids?: string[] | null
           plan_id: string
-          real_time_alerts_enabled?: boolean
           scheduled_billing_cycle?: string | null
           scheduled_from?: string | null
           scheduled_plan_id?: string | null
@@ -5166,7 +5162,6 @@ export type Database = {
           vendor_id: string
         }
         Update: {
-          account_manager_id?: string | null
           auto_renew?: boolean
           billing_cycle?: string
           created_at?: string
@@ -5175,7 +5170,6 @@ export type Database = {
           id?: string
           keep_product_ids?: string[] | null
           plan_id?: string
-          real_time_alerts_enabled?: boolean
           scheduled_billing_cycle?: string | null
           scheduled_from?: string | null
           scheduled_plan_id?: string | null
@@ -5184,13 +5178,6 @@ export type Database = {
           vendor_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "vendor_subscriptions_account_manager_id_fkey"
-            columns: ["account_manager_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "vendor_subscriptions_plan_id_fkey"
             columns: ["plan_id"]
@@ -7753,10 +7740,6 @@ export type Database = {
         Args: { p_channels: string[]; p_user: string }
         Returns: Json
       }
-      lead_cap_used: {
-        Args: { p_since: string; p_vendor: string }
-        Returns: number
-      }
       lead_digest_run: { Args: Record<PropertyKey, never>; Returns: Json }
       listing_demand_now: { Args: { p: string }; Returns: number }
       listing_demand_weight: { Args: { p_kind: string }; Returns: number }
@@ -7937,7 +7920,6 @@ export type Database = {
           vendor_id: string
         }[]
       }
-      next_invoice_number: { Args: Record<PropertyKey, never>; Returns: string }
       normalise_search_query: { Args: { q: string }; Returns: string }
       notification_claim: {
         Args: { p_limit?: number }
