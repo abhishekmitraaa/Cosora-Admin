@@ -9,6 +9,12 @@ entry in each, from that repo's point of view.
 
 ---
 
+- 2026-12-05 (branch `fix/subs-review-2026-12-05`; database in textile-spark-net migration `20261205150000`;
+  **LIVE 2026-12-05 (main `906c5d7`)**)
+  **My vendors shows what sellers are waiting for** (vendor subscriptions review VS-H4): the sidebar counts sellers'
+  unread messages and open call requests for the sellers the admin serves (`admin_am_inbox_status()`, every minute).
+  Before, a seller's message to the account team reached nobody.
+
 - 2026-12-05 (branch `fix/admin-review2-low-2026-12-05`; database in textile-spark-net migration `20261205140000`;
   **LIVE 2026-12-05 (main `ffab9e9`)**)
   **Admin review 2026-12-04, second pass: the Low items (AR2-L1, L4, L6, L7 here; L2, L3, L5 in the database).**
