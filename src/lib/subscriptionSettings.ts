@@ -83,6 +83,8 @@ export interface BillingEntity {
   gstin: string;
   pan: string;
   sac_code: string;
+  /** The SAC on ad documents (2026-12-06); sac_code is the plans'. */
+  ad_sac_code: string;
   invoice_prefix: string;
   email: string;
   phone: string;
@@ -90,7 +92,7 @@ export interface BillingEntity {
 
 export const EMPTY_BILLING_ENTITY: BillingEntity = {
   legal_name: "", trade_name: "", address_line1: "", address_line2: "", city: "", state_code: "",
-  postal_code: "", gstin: "", pan: "", sac_code: "", invoice_prefix: "INV", email: "", phone: "",
+  postal_code: "", gstin: "", pan: "", sac_code: "", ad_sac_code: "", invoice_prefix: "INV", email: "", phone: "",
 };
 
 export interface StoredBillingEntity extends BillingEntity {
@@ -110,7 +112,7 @@ export function useBillingEntity() {
       return {
         legal_name: s("legal_name"), trade_name: s("trade_name"), address_line1: s("address_line1"),
         address_line2: s("address_line2"), city: s("city"), state_code: s("state_code"), postal_code: s("postal_code"),
-        gstin: s("gstin"), pan: s("pan"), sac_code: s("sac_code"), invoice_prefix: s("invoice_prefix") || "INV",
+        gstin: s("gstin"), pan: s("pan"), sac_code: s("sac_code"), ad_sac_code: s("ad_sac_code"), invoice_prefix: s("invoice_prefix") || "INV",
         email: s("email"), phone: s("phone"), updated_at: s("updated_at"),
         updated_by_name: typeof r.updated_by_name === "string" ? r.updated_by_name : null,
       };
@@ -177,6 +179,7 @@ export function billingEntityProblems(e: BillingEntity, states: IndiaState[]): P
   if (!isValidPan(pan)) p.pan = "Enter a valid 10-character PAN.";
   else if (isValidGstin(gstin) && gstin.slice(2, 12) !== pan) p.pan = "The PAN must match characters 3 to 12 of the GSTIN.";
   if (e.sac_code.trim() && !/^[0-9]{6}$/.test(e.sac_code.trim())) p.sac_code = "A SAC code is 6 digits.";
+  if (e.ad_sac_code.trim() && !/^[0-9]{6}$/.test(e.ad_sac_code.trim())) p.ad_sac_code = "A SAC code is 6 digits.";
   if (!/^[A-Z]{2,4}$/.test(e.invoice_prefix.trim().toUpperCase())) p.invoice_prefix = "2 to 4 letters.";
   if (e.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.email.trim())) p.email = "Enter a valid email address.";
   if (e.phone.trim() && !/^\+?[0-9 ]{8,16}$/.test(e.phone.trim())) p.phone = "Enter a valid phone number.";

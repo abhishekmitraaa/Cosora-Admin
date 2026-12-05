@@ -31,8 +31,9 @@ const FIELDS: { key: keyof Entity; label: string; hint?: string; upper?: boolean
   { key: "postal_code", label: "PIN code" },
   { key: "gstin", label: "GSTIN", upper: true },
   { key: "pan", label: "PAN", upper: true },
-  { key: "sac_code", label: "SAC code", hint: "6 digits, for the service on the invoice. Confirm with your CA." },
-  { key: "invoice_prefix", label: "Invoice number prefix", hint: "2 to 4 letters, e.g. INV. Invoice numbers look like INV/2627/000123.", upper: true },
+  { key: "sac_code", label: "SAC code (plans)", hint: "6 digits, for the plans on the invoice. Confirm with your CA." },
+  { key: "ad_sac_code", label: "SAC code (advertising)", hint: "6 digits, for ads, the Trusted Seal and the Verified Certificate. Confirm with your CA." },
+  { key: "invoice_prefix", label: "Invoice number prefix", hint: "2 to 4 letters, e.g. CSR. Plans and ads share one series: CSR/2627/000123.", upper: true },
   { key: "email", label: "Billing email", hint: "Optional. Printed on invoices." },
   { key: "phone", label: "Billing phone", hint: "Optional. Printed on invoices." },
 ];
@@ -174,7 +175,7 @@ function normalise(e: Entity): Entity {
     ...e,
     legal_name: t(e.legal_name), trade_name: t(e.trade_name), address_line1: t(e.address_line1),
     address_line2: t(e.address_line2), city: t(e.city), postal_code: t(e.postal_code),
-    gstin: t(e.gstin).toUpperCase(), pan: t(e.pan).toUpperCase(), sac_code: t(e.sac_code),
+    gstin: t(e.gstin).toUpperCase(), pan: t(e.pan).toUpperCase(), sac_code: t(e.sac_code), ad_sac_code: t(e.ad_sac_code),
     invoice_prefix: t(e.invoice_prefix).toUpperCase(), email: t(e.email), phone: t(e.phone),
   };
 }
