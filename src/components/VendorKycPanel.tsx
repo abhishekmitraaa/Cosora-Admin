@@ -142,7 +142,14 @@ export function useVendorKycDocs(vendorId: string | undefined) {
 /** Signed on demand, for one document, not for the whole list on mount. */
 function ViewDocButton({ doc }: { doc: KycDocRow }) {
   const [loading, setLoading] = useState(false);
-  if (!doc.file_url) return <span className="text-2xs text-ink-faint">no file</span>;
+  if (!doc.file_url) {
+    // A rejected Aadhaar's file is deleted at the rejection (migration 20261206130000).
+    return (
+      <span className="text-2xs text-ink-faint">
+        {doc.doc_type === "aadhaar" && doc.rejection_reason ? "file deleted at rejection" : "no file"}
+      </span>
+    );
+  }
 
   const open = async () => {
     setLoading(true);
