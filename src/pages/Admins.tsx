@@ -446,8 +446,69 @@ export default function Admins() {
           )}
         </div>
       </Panel>
+      {identity?.role === "super_admin" && <SystemAlertsPanel admins={admins.data ?? []} />}
       </Stack>
     </Page>
+  );
+}
+
+/**
+ * Who gets system alerts (buyer repo migration 20261207100000; Mitra, 2026-12-07). A chosen person sees each alert
+ * above every Cosora-Admin page and is emailed it at their sign-in email (once Resend is set up). With nobody chosen,
+ * every super admin gets them. Super admins only; the database checks that too.
+ */
+function SystemAlertsPanel({ admins }: { admins: AdminRow[] }) {
+  const qc = useQueryClient();
+  const list = useQuery({
+    queryKey: ["system-alerts", "recipients"],
+    queryFn: async (): Promise<{ id: string; system_alerts: boolean }[]> => {
+      const { data, error } = await supabase.rpc("admin_system_alerts_list" as never);
+      if (error) throw new Error((error as { message: string }).message);
+      return (data ?? []) as unknown as { id: string; system_alerts: boolean }[];
+    },
+  });
+  const set = useMutation({
+    mutationFn: async ({ id, on }: { id: string; on: boolean }) => {
+      const { error } = await supabase.rpc("admin_system_alerts_set" as never, { p_admin: id, p_on: on } as never);
+      if (error) throw new Error((error as { message: string }).message);
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["system-alerts"] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const chosen = new Set((list.data ?? []).filter((r) => r.system_alerts).map((r) => r.id));
+
+  return (
+    <Panel title="System alerts">
+      <p className="mb-3 text-sm text-ink-muted">
+        When the search pipeline stops embedding new listings and requirements, the people ticked here see an alert at
+        the top of every Cosora-Admin page and get an email at their sign-in address. Emails go out once Resend is set
+        up. {chosen.size === 0 && "Nobody is ticked, so every super admin gets them."}
+      </p>
+      {list.isLoading ? (
+        <SkeletonList rows={2} />
+      ) : list.error ? (
+        <ErrorNote message={`Couldn't load who gets system alerts: ${(list.error as Error).message}`} />
+      ) : (
+        <Table head={["Name", "Email", "Role", "System alerts"]}>
+          {admins.map((a) => (
+            <tr key={a.id} className={ROW_HOVER}>
+              <td className="px-3 py-2 text-ink">{a.full_name || <span className="text-ink-faint">no name</span>}</td>
+              <td className="px-3 py-2 text-ink-muted">{a.email}</td>
+              <td className="px-3 py-2 text-ink-muted">{ROLE_LABELS[a.admin_role]}</td>
+              <td className="px-3 py-2">
+                <input
+                  type="checkbox"
+                  aria-label={`System alerts for ${a.full_name || a.email || "this admin"}`}
+                  checked={chosen.has(a.id)}
+                  disabled={set.isPending}
+                  onChange={(e) => set.mutate({ id: a.id, on: e.target.checked })}
+                />
+              </td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </Panel>
   );
 }
 

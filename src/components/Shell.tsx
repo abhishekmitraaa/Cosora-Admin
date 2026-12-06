@@ -53,6 +53,7 @@ import { canSee, ROLE_LABELS, type Section } from "@/lib/roles";
 import { useSupportCounts } from "@/lib/support";
 import { useRegistrationCounts } from "@/lib/registrations";
 import { useRecordPageViews } from "@/lib/activity";
+import { useMarkStaffAlertRead, useStaffAlerts } from "@/lib/staffAlerts";
 import { cn, Logo, ThemeToggle } from "./ui";
 
 interface NavItem {
@@ -197,6 +198,9 @@ export default function Shell() {
   const role = identity?.role ?? null;
   // Every page an admin opens is recorded (lib/activity.ts); the staff notice says so.
   useRecordPageViews(role !== null);
+  // System alerts addressed to this person (embedding pipeline, billing incidents), until marked read.
+  const staffAlerts = useStaffAlerts(identity?.id).data ?? [];
+  const markAlertRead = useMarkStaffAlertRead();
   const supportCounts = useSupportCounts(canSee(role, "support"));
   const waiting = supportCounts.data?.awaiting ?? 0;
   const rfqStatus = useRfqReviewStatus(canSee(role, "rfq-review")).data;
@@ -453,6 +457,20 @@ export default function Shell() {
                 </Link>
               </Notice>
             )}
+            {staffAlerts.map((a) => (
+              <Notice key={a.id} tone="critical" className="mb-5" title={a.title}>
+                {a.body}{" "}
+                <span className="text-ink-faint">({new Date(a.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })})</span>{" "}
+                {a.kind === "system" && (
+                  <Link to="/system-health" className="font-medium underline">
+                    System Health
+                  </Link>
+                )}{" "}
+                <button type="button" onClick={() => void markAlertRead(a.id)} className="font-medium underline">
+                  Mark as read
+                </button>
+              </Notice>
+            ))}
             {/* A crash or a page file that won't load stays in here, with the sidebar (AR2-M1). */}
             <RouteErrorBoundary variant="page">
               <Suspense fallback={<SkeletonList rows={4} />}>
