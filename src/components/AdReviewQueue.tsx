@@ -187,6 +187,25 @@ export default function AdReviewQueue() {
     void qc.invalidateQueries({ queryKey: ["ads"] });
   };
 
+  // A full place gives the campaign a later start (buyer repo 20261218110000, switch ad_place_cap). The seller was shown a
+  // date before paying; when approving now would start it more than 3 days after that, the reviewer is asked first, so
+  // the seller can be offered a refund. Asked on the click, not per card. If it can't be read, approval goes ahead:
+  // the database decides the start either way, and the seller is told it.
+  const [late, setLate] = useState<{ ad: QueueAd; starts: string; told: string | null } | null>(null);
+  const checkStart = useMutation({
+    mutationFn: async (ad: QueueAd) => {
+      const { data } = await supabase.rpc("admin_ad_start", { p_ad: ad.id });
+      return { ad, start: data?.[0] ?? null };
+    },
+    onSuccess: ({ ad, start }) => {
+      const expected = Math.max(Date.now(), start?.told ? new Date(start.told).getTime() : 0);
+      if (start?.starts_at && new Date(start.starts_at).getTime() - expected > 3 * 86_400_000) {
+        setLate({ ad, starts: start.starts_at, told: start.told });
+      } else approve.mutate(ad.id);
+    },
+    onError: (_e, ad) => approve.mutate(ad.id),
+  });
+
   const approve = useMutation({
     mutationFn: async (id: string) => {
       const { data, error } = await supabase.rpc("approve_ad_campaign", { p_ad_id: id });
@@ -303,14 +322,35 @@ export default function AdReviewQueue() {
               ad={a}
               vendor={vendors.get(a.vendor_id)}
               writable={writable}
-              busy={approve.isPending || decide.isPending}
-              onApprove={() => approve.mutate(a.id)}
+              busy={approve.isPending || decide.isPending || checkStart.isPending}
+              onApprove={() => checkStart.mutate(a)}
               onAct={(kind) => openAction(a, kind)}
             />
           ))}
           <LoadMore query={queue} />
         </div>
       )}
+
+      <Modal open={late !== null} title="This place is full for now" onClose={() => setLate(null)}>
+        {late && (
+          <>
+            <p className="text-sm text-ink-muted">
+              Approved now, "{late.ad.title}" would start on{" "}
+              <span className="font-medium text-ink">{format(new Date(late.starts), "d MMM yyyy")}</span>.{" "}
+              {late.told
+                ? <>Before paying, the seller was told around {format(new Date(late.told), "d MMM yyyy")}.</>
+                : <>Before paying, the seller wasn't told it would have to wait.</>}{" "}
+              It still gets all its days. If that is too late for the seller, offer a refund instead.
+            </p>
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <Button onClick={() => setLate(null)}>Not yet</Button>
+              <Button variant="primary" onClick={() => { approve.mutate(late.ad.id); setLate(null); }}>
+                Approve, starting {format(new Date(late.starts), "d MMM")}
+              </Button>
+            </div>
+          </>
+        )}
+      </Modal>
 
       <Modal
         open={action !== null}

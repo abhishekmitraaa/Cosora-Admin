@@ -13,6 +13,7 @@ import { reasonLabel, useAdReasonCodes, type AdReasonCode } from "@/lib/adReason
 import FlagLog from "@/components/FlagLog";
 import AdsMonitoring from "@/components/AdsMonitoring";
 import AdReviewQueue from "@/components/AdReviewQueue";
+import AdPlaces from "@/components/AdPlaces";
 import AdManualWork from "@/components/AdManualWork";
 import {
   Attr,
@@ -87,7 +88,7 @@ const TAB_STATUSES: Record<AdStatus, string[]> = {
  * above the page rather than a nav entry, so the rail does not grow an item
  * that leads to the same place.
  */
-type View = "review" | "moderation" | "monitoring" | "manual";
+type View = "review" | "moderation" | "monitoring" | "places" | "manual";
 
 const SUBTITLE = "Post-publish moderation. Take down a live campaign and record why.";
 const REVIEW_SUBTITLE = "Approve or reject campaigns before they reach buyers.";
@@ -201,6 +202,7 @@ export default function Ads() {
         view === "review" ? REVIEW_SUBTITLE
           : view === "moderation" ? SUBTITLE
           : view === "manual" ? "Ad types the team sets up by hand, once a campaign is approved."
+          : view === "places" ? "Who shares each place in the app, and whether they get their turns."
           : "Delivery and revenue across every campaign."
       }
       actions={<ViewSwitch value={view} onChange={setView} />}
@@ -212,6 +214,15 @@ export default function Ads() {
       <Page width="wide">
         {header}
         <AdsMonitoring />
+      </Page>
+    );
+  }
+
+  if (view === "places") {
+    return (
+      <Page width="wide">
+        {header}
+        <AdPlaces />
       </Page>
     );
   }
@@ -359,6 +370,7 @@ function ViewSwitch({ value, onChange }: { value: View; onChange: (v: View) => v
     { id: "review", label: "Review" },
     { id: "moderation", label: "Moderation" },
     { id: "monitoring", label: "Monitoring" },
+    { id: "places", label: "Places" },
     { id: "manual", label: "Manual work" },
   ];
   return (

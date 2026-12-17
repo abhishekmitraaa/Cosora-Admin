@@ -5509,6 +5509,21 @@ export type Database = {
           sign_ins: number
         }[]
       }
+      admin_ad_places: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          capped: boolean
+          group_name: string
+          grp: string
+          least_views: number
+          middle_views: number
+          most_views: number
+          place: string
+          running: number
+          size: number
+        }[]
+      }
+      admin_ad_start: { Args: { p_ad: string }; Returns: { starts_at: string | null; told: string | null }[] }
       admin_ad_manual_done: {
         Args: { p_ad: string; p_done: boolean; p_note?: string }
         Returns: Json
