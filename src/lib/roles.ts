@@ -12,6 +12,7 @@ export const ALL_ROLES: AdminRole[] = [
   "manager",
   "account_manager",
   "delivery_team",
+  "tech_team",
 ];
 
 export const ROLE_LABELS: Record<AdminRole, string> = {
@@ -33,17 +34,19 @@ export const ROLE_LABELS: Record<AdminRole, string> = {
   account_manager: "Account manager",
   // 2026-10-13: prints and dispatches Verified Certificates, on the Certificates page only.
   delivery_team: "Delivery team",
+  // 2026-12-17 (Mitra): gets the system alerts and reads System Health (buyer repo 20261217120100).
+  tech_team: "Tech team",
 };
 
 /**
  * The roles a manager may give teammates (Mitra, 2026-09-26; account_manager since subscriptions
- * P9; delivery_team since 2026-10-13). The same seven as admin.is_team_role() (migrations
- * 20260925210601, 20261009193949 and 20261013100400), which
+ * P9; delivery_team since 2026-10-13; tech_team since 2026-12-17). The same eight as admin.is_team_role() (migrations
+ * 20260925210601, 20261009193949, 20261013100400 and 20261217120100), which
  * is what enforces it:
  * admin_set_role / admin_grant / admin_revoke refuse a manager anything else,
  * and refuse any change to a super admin, another manager, or the manager.
  */
-export const TEAM_ROLES: AdminRole[] = ["product_moderator", "vendor_ops", "ads_moderator", "finance_admin", "support", "account_manager", "delivery_team"];
+export const TEAM_ROLES: AdminRole[] = ["product_moderator", "vendor_ops", "ads_moderator", "finance_admin", "support", "account_manager", "delivery_team", "tech_team"];
 
 /** The roles this admin may hand out on the Admins page. */
 export function assignableRoles(role: AdminRole | null): AdminRole[] {
@@ -201,7 +204,11 @@ export type Section =
   // callbacks, VIP concierge and success reviews. admin_am_* admit super_admin, manager and
   // account_manager (each checking the vendor is one the caller serves); only super admins
   // and managers name a vendor's manager (admin_am_assign).
-  | "my-vendors";
+  | "my-vendors"
+  // The signed-in staff member's own alerts (Mitra, 2026-12-17: "make a seperate alerts option and all the alerts
+  // should come there"): the system alerts addressed to them (public.notifications, audience 'staff', own rows by RLS)
+  // and, for requirement reviewers, requirements waiting too long. Every role: each person sees only their own.
+  | "alerts";
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
@@ -269,8 +276,8 @@ const SECTION_READ: Record<Section, AdminRole[]> = {
   // raises 42501 for anyone else, so listing a role here that the DB refuses
   // would put a nav entry in front of a page that can only error. Deliberately
   // NOT support/finance/ads: a stalled embedding queue is not something those
-  // roles can act on.
-  "system-health": ["super_admin", "vendor_ops"],
+  // roles can act on. The tech team since 2026-12-17 (its seven functions, buyer repo 20261217120100).
+  "system-health": ["super_admin", "vendor_ops", "tech_team"],
   // Site banners and theme are brand-level configuration: super_admin only,
   // mirroring admin.require_content_admin() in the admin_site_* RPCs (admin
   // completion Phase 9). Widen both together if a marketing role is ever added.
@@ -311,6 +318,7 @@ const SECTION_READ: Record<Section, AdminRole[]> = {
   "billing-entity": ["super_admin", "finance_admin"],
   // Mirrors admin.am_staff(). Change the SQL gate and this line together.
   "my-vendors": ["super_admin", "manager", "account_manager"],
+  alerts: ALL_ROLES,
 };
 
 /**
@@ -396,6 +404,7 @@ const SECTION_WRITE: Record<Section, AdminRole[]> = {
   "billing-entity": ["super_admin", "finance_admin"],
   // Messages, callbacks and notes: everyone who reads it, for the vendors they serve.
   "my-vendors": ["super_admin", "manager", "account_manager"],
+  alerts: ALL_ROLES,
 };
 
 /** `role` is nullable: an is_admin user with no role yet fails closed everywhere. */

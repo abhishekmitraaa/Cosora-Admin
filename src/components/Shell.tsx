@@ -1,10 +1,11 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Notice, SkeletonList } from "@/components/ui";
+import { SkeletonList } from "@/components/ui";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { useRfqReviewStatus } from "@/lib/rfqReview";
 import { useAmInboxStatus } from "@/lib/accountManagers";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
+  Bell,
   Newspaper,
   Activity,
   TrendingUp,
@@ -53,7 +54,7 @@ import { canSee, ROLE_LABELS, type Section } from "@/lib/roles";
 import { useSupportCounts } from "@/lib/support";
 import { useRegistrationCounts } from "@/lib/registrations";
 import { useRecordPageViews } from "@/lib/activity";
-import { useMarkStaffAlertRead, useStaffAlerts } from "@/lib/staffAlerts";
+import { useStaffAlertCount } from "@/lib/staffAlerts";
 import { cn, Logo, ThemeToggle } from "./ui";
 
 interface NavItem {
@@ -64,7 +65,7 @@ interface NavItem {
   /** Active only on this exact path, so /support is not lit on /support/callbacks. */
   end?: boolean;
   /** Shows the number waiting on staff: support requests, requirements, registrations or premises photos. */
-  badge?: "support" | "rfq" | "registrations" | "photos" | "am";
+  badge?: "support" | "rfq" | "registrations" | "photos" | "am" | "alerts";
 }
 
 /**
@@ -133,6 +134,8 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "Insight",
     items: [
+      // Every alert lives here, not above every page (Mitra, 2026-12-17); the badge is what is waiting.
+      { to: "/alerts", section: "alerts", label: "Alerts", icon: Bell, badge: "alerts" },
       { to: "/leads", section: "leads", label: "Leads", icon: Inbox },
       { to: "/reports", section: "reports", label: "Reports", icon: BarChart3 },
       { to: "/traction", section: "traction", label: "Live Activity", icon: Activity },
@@ -198,9 +201,8 @@ export default function Shell() {
   const role = identity?.role ?? null;
   // Every page an admin opens is recorded (lib/activity.ts); the staff notice says so.
   useRecordPageViews(role !== null);
-  // System alerts addressed to this person (embedding pipeline, billing incidents), until marked read.
-  const staffAlerts = useStaffAlerts(identity?.id).data ?? [];
-  const markAlertRead = useMarkStaffAlertRead();
+  // System alerts addressed to this person (embedding pipeline, billing incidents) not yet read: the Alerts badge.
+  const unreadAlerts = useStaffAlertCount(identity?.id).data ?? 0;
   const supportCounts = useSupportCounts(canSee(role, "support"));
   const waiting = supportCounts.data?.awaiting ?? 0;
   const rfqStatus = useRfqReviewStatus(canSee(role, "rfq-review")).data;
@@ -214,6 +216,8 @@ export default function Shell() {
     registrations: (regCounts?.approval ?? 0) + (regCounts?.documents ?? 0),
     photos: regCounts?.photos ?? 0,
     am: (amInbox?.unread ?? 0) + (amInbox?.callbacks ?? 0),
+    // Unread system alerts, and one more while requirements have waited too long (both are on the Alerts page).
+    alerts: unreadAlerts + (rfqStatus && rfqStatus.overdue > 0 ? 1 : 0),
   };
 
   const groups = useMemo(
@@ -436,7 +440,20 @@ export default function Shell() {
             <Menu size={18} />
           </button>
           <Logo />
-          <div className="ml-auto w-24">
+          {/* On a phone the sidebar is closed, so the Alerts count rides in the top bar too. */}
+          {badgeCount.alerts > 0 && (
+            <Link
+              to="/alerts"
+              aria-label={`Alerts: ${badgeCount.alerts} waiting`}
+              className="relative ml-auto grid h-9 w-9 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+            >
+              <Bell size={18} />
+              <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-danger px-1 text-center text-2xs font-semibold leading-[18px] text-danger-fg">
+                {badgeCount.alerts > 99 ? "99+" : badgeCount.alerts}
+              </span>
+            </Link>
+          )}
+          <div className={cn("w-24", badgeCount.alerts > 0 ? "" : "ml-auto")}>
             <ThemeToggle />
           </div>
         </header>
@@ -445,32 +462,6 @@ export default function Shell() {
           {/* Keyed on the route so each section eases in rather than snapping. */}
           <div key={location.pathname} className="animate-content-in">
             {/* Pages load on demand (App.tsx): a section opened before its file arrived shows this, inside the shell. */}
-            {/* Every reviewer sees it on every page until the queue is caught up (AR2-M4): buyers are told review takes
-                a few hours on working days, and no email or WhatsApp alert can reach staff yet. */}
-            {rfqStatus && rfqStatus.overdue > 0 && location.pathname !== "/requirement-review" && (
-              <Notice tone="caution" className="mb-5" title="Requirements are waiting for review">
-                {rfqStatus.overdue === 1 ? "1 requirement has" : `${rfqStatus.overdue} requirements have`} waited more
-                than {rfqStatus.overdueHours} hours. Buyers are told review takes a few hours on working days, and
-                sellers don't see a requirement until it is approved.{" "}
-                <Link to="/requirement-review" className="font-medium underline">
-                  Review them
-                </Link>
-              </Notice>
-            )}
-            {staffAlerts.map((a) => (
-              <Notice key={a.id} tone="critical" className="mb-5" title={a.title}>
-                {a.body}{" "}
-                <span className="text-ink-faint">({new Date(a.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })})</span>{" "}
-                {a.kind === "system" && (
-                  <Link to="/system-health" className="font-medium underline">
-                    System Health
-                  </Link>
-                )}{" "}
-                <button type="button" onClick={() => void markAlertRead(a.id)} className="font-medium underline">
-                  Mark as read
-                </button>
-              </Notice>
-            ))}
             {/* A crash or a page file that won't load stays in here, with the sidebar (AR2-M1). */}
             <RouteErrorBoundary variant="page">
               <Suspense fallback={<SkeletonList rows={4} />}>

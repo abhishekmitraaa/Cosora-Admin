@@ -454,8 +454,9 @@ export default function Admins() {
 
 /**
  * Who gets system alerts (buyer repo migration 20261207100000; Mitra, 2026-12-07). A chosen person sees each alert
- * above every Cosora-Admin page and is emailed it at their sign-in email (once Resend is set up). With nobody chosen,
- * every super admin gets them. Super admins only; the database checks that too.
+ * on their Alerts page (2026-12-17) and is emailed it at their sign-in email (once Resend is set up). With nobody
+ * chosen, every super admin gets them. The tech team always does (buyer repo 20261217120100). Super admins only; the
+ * database checks that too.
  */
 function SystemAlertsPanel({ admins }: { admins: AdminRow[] }) {
   const qc = useQueryClient();
@@ -480,9 +481,9 @@ function SystemAlertsPanel({ admins }: { admins: AdminRow[] }) {
   return (
     <Panel title="System alerts">
       <p className="mb-3 text-sm text-ink-muted">
-        When the search pipeline stops embedding new listings and requirements, the people ticked here see an alert at
-        the top of every Cosora-Admin page and get an email at their sign-in address. Emails go out once Resend is set
-        up. {chosen.size === 0 && "Nobody is ticked, so every super admin gets them."}
+        When the search pipeline stops embedding new listings and requirements, the people ticked here, and everyone on
+        the tech team, get an alert on their Alerts page and an email at their sign-in address. Emails go out once
+        Resend is set up. {chosen.size === 0 && "Nobody is ticked, so every super admin gets them too."}
       </p>
       {list.isLoading ? (
         <SkeletonList rows={2} />

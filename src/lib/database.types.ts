@@ -8544,6 +8544,7 @@ export type Database = {
         | "manager"
         | "account_manager"
         | "delivery_team"
+        | "tech_team"
       product_status: "draft" | "under_review" | "live" | "rejected" | "paused"
       quote_status: "pending" | "shortlisted" | "accepted" | "rejected"
       rfq_status: "active" | "closed"
@@ -8685,6 +8686,7 @@ export const Constants = {
         "manager",
         "account_manager",
         "delivery_team",
+        "tech_team",
       ],
       product_status: ["draft", "under_review", "live", "rejected", "paused"],
       quote_status: ["pending", "shortlisted", "accepted", "rejected"],

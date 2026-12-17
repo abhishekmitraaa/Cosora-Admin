@@ -231,6 +231,13 @@ managers. Page visits are deleted after 180 days by the daily `admin-activity-pr
 untouched and stays append-only. `/review-reports` (super admin, support) is the queue of reviews that buyers or
 sellers reported. The **Delivery team** role sees Certificates only.
 
+Since 2026-12-17 every alert is on **`/alerts`** (Mitra: "make a seperate alerts option and all the alerts should
+come there"), not above every page: the system alerts sent to the person (embedding pipeline, billing incidents) with
+Unread / All tabs and Mark as read, and, for requirement reviewers, requirements waiting too long. The sidebar's
+Alerts entry (and a bell in the phone's top bar) carries the count. The **Tech team** role (`tech_team`, a team role a
+manager may give) gets every system alert and reads Alerts and System Health (buyer repo migrations 20261217120000
+and 20261217120100).
+
 `/admin-log` lists every change an admin makes in the panel, every sign-in and sign-out, and
 the invite and refund edge functions' actions, newest first, with IST date and time and the
 changed fields before → after. Filters: admin, area, action, date range.

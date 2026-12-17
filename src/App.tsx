@@ -83,6 +83,7 @@ const Customers = page(() => import("@/pages/Customers"));
 const LiveActivity = page(() => import("@/pages/LiveActivity"));
 const TrendingSearches = page(() => import("@/pages/TrendingSearches"));
 const SystemHealth = page(() => import("@/pages/SystemHealth"));
+const Alerts = page(() => import("@/pages/Alerts"));
 // Help & Support (2026-09-30): the inbox and its boards, one request, and settings.
 const SupportInbox = page(() => import("@/pages/Support"));
 const SupportCallbacks = page(() => import("@/pages/Support").then((m) => ({ default: m.SupportCallbacks })));
@@ -147,6 +148,8 @@ function Landing() {
         // An account manager's day is their own vendors. Before "reports", which every
         // role can read, or they would land on Reports.
         "my-vendors",
+        // Every role reads its own alerts; only the tech team has nothing above, so it lands here (2026-12-17).
+        "alerts",
         "reports",
         "traction",
         "admins",
@@ -468,6 +471,14 @@ export default function App() {
                 element={
                   <RequireSection section="search-trends">
                     <TrendingSearches />
+                  </RequireSection>
+                }
+              />
+              <Route
+                path="/alerts"
+                element={
+                  <RequireSection section="alerts">
+                    <Alerts />
                   </RequireSection>
                 }
               />
