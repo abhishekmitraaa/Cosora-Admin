@@ -32,8 +32,8 @@ const GROUPS: Record<string, string> = {
   freelancers: "Freelance", exporter: "Exporter", photography: "Photography",
 };
 
-/** At most this many times a place's size run in one group (admin.ad_cap_multiple(), switch ad_place_cap). */
-const LIMIT = 3;
+/** At most this many times a place's size run in one group (admin.ad_cap_multiple(), switch ad_place_cap; Mitra, 2026-12-18). */
+const LIMIT = 5;
 
 interface PlaceRow {
   place: string; size: number; capped: boolean; grp: string; group_name: string | null;
@@ -75,7 +75,7 @@ export default function AdPlaces() {
                   <td className="px-3 py-2.5">
                     <span className="tabular-nums">{n(r.running)}</span>{" "}
                     {r.capped && r.running >= r.size * LIMIT ? <Badge tone="critical">full</Badge>
-                      : r.capped && r.running >= r.size * 2 ? <Badge tone="caution">filling up</Badge> : null}
+                      : r.capped && r.running >= r.size * (LIMIT - 1) ? <Badge tone="caution">filling up</Badge> : null}
                   </td>
                   <td className="px-3 py-2.5 tabular-nums">{n(r.least_views)}</td>
                   <td className="px-3 py-2.5 tabular-nums">{n(r.middle_views)}</td>
