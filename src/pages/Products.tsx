@@ -61,6 +61,8 @@ interface ProductRow {
   status: Status | "draft";
   rejection_reason: string | null;
   removed_at: string | null;
+  /** The seller marked it out of stock (buyer app, 2026-12-23): paused by them, not by their plan. */
+  paused_by_seller?: boolean;
   removed_reason: string | null;
   flagged_at: string | null;
   flag_reason: string | null;
@@ -80,11 +82,11 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "live", label: "Live" },
   { id: "rejected", label: "Rejected" },
   { id: "removed", label: "Removed" },
-  { id: "paused", label: "Paused (plan limit)" },
+  { id: "paused", label: "Paused (plan limit or out of stock)" },
 ];
 
 
-const COLUMNS = `id, name, price_value, currency, moq, fabric, gsm, colour, status, rejection_reason,
+const COLUMNS = `id, name, price_value, currency, moq, fabric, gsm, colour, status, paused_by_seller, rejection_reason,
   removed_at, removed_reason, flagged_at, flag_reason, vendor_id, created_at,
   category:categories(name),
   images:product_images(url, position)`;
@@ -265,7 +267,7 @@ export default function Products() {
               : tab === "rejected"
                 ? "No rejected products."
                 : tab === "paused"
-                  ? "No products are paused by a plan limit."
+                  ? "No products are paused by a plan limit or marked out of stock."
                   : "No removed products."}
         </Empty>
       ) : (
@@ -556,10 +558,17 @@ function ProductCard({
             </Notice>
           )}
           {p.status === "paused" && (
-            <Notice tone="caution" className="mt-2.5 text-xs">
-              <span className="font-semibold">Paused by the vendor's plan limit.</span> Buyers can't see it. It comes
-              back when their plan allows it, or when the vendor chooses it over another listing.
-            </Notice>
+            p.paused_by_seller ? (
+              <Notice tone="caution" className="mt-2.5 text-xs">
+                <span className="font-semibold">Marked out of stock by the vendor.</span> Buyers can't see it. The vendor
+                shows it again from their Products page.
+              </Notice>
+            ) : (
+              <Notice tone="caution" className="mt-2.5 text-xs">
+                <span className="font-semibold">Paused by the vendor's plan limit.</span> Buyers can't see it. It comes
+                back when their plan allows it, or when the vendor chooses it over another listing.
+              </Notice>
+            )
           )}
         </div>
 
