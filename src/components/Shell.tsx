@@ -213,7 +213,7 @@ export default function Shell() {
   const badgeCount: Record<NonNullable<NavItem["badge"]>, number> = {
     support: waiting,
     rfq: rfqWaiting,
-    registrations: (regCounts?.approval ?? 0) + (regCounts?.documents ?? 0),
+    registrations: (regCounts?.approval ?? 0) + (regCounts?.documents ?? 0) + (regCounts?.names ?? 0),
     photos: regCounts?.photos ?? 0,
     am: (amInbox?.unread ?? 0) + (amInbox?.callbacks ?? 0),
     // Unread system alerts, and one more while requirements have waited too long (both are on the Alerts page).

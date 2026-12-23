@@ -29,10 +29,12 @@ import {
   Textarea,
 } from "@/components/ui";
 import { useUrlState } from "@/hooks/useUrlState";
+import BrandNameQueue from "@/components/BrandNameQueue";
 
 const SUBTITLE =
   "Sellers waiting on Cosora, oldest first. Sellers outside India need their registration approved before they can publish; " +
-  "documents from every seller wait for review on the seller's page. Sellers are told 3–5 days.";
+  "documents from every seller wait for review on the seller's page. Sellers are told 3–5 days. A seller's new business name " +
+  "waits under Business names; buyers see the old one until it is approved.";
 
 const WAITING = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
 
@@ -47,15 +49,16 @@ export default function Registrations() {
   const role = useRole();
   const qc = useQueryClient();
   const writable = canWrite(role, "registrations");
-  const [tab, setTab] = useUrlState<QueueKind>("tab", "approval");
+  const [tab, setTab] = useUrlState<QueueKind | "names">("tab", "approval", ["approval", "documents", "names"]);
   const [rejecting, setRejecting] = useState<RegistrationQueueRow | null>(null);
   const [reason, setReason] = useState("");
   const counts = useRegistrationCounts();
 
   const queue = useInfiniteQuery({
     queryKey: ["registrations", "queue", tab],
+    enabled: tab !== "names",
     initialPageParam: null as { at: string; id: string } | null,
-    queryFn: ({ pageParam }) => fetchRegistrationQueue(tab, pageParam),
+    queryFn: ({ pageParam }) => fetchRegistrationQueue(tab as QueueKind, pageParam),
     getNextPageParam: (last) => {
       if (last.length < QUEUE_PAGE) return undefined;
       const r = last[last.length - 1];
@@ -106,12 +109,15 @@ export default function Registrations() {
         tabs={[
           { id: "approval" as const, label: "Approvals (outside India)", count: c?.approval },
           { id: "documents" as const, label: "Documents to review", count: c?.documents },
+          { id: "names" as const, label: "Business names", count: c?.names },
         ]}
         active={tab}
         onChange={setTab}
       />
 
-      {queue.isLoading ? (
+      {tab === "names" ? (
+        <BrandNameQueue writable={writable} />
+      ) : queue.isLoading ? (
         <SkeletonList rows={3} height="h-20" />
       ) : queue.error ? (
         <ErrorNote message={(queue.error as Error).message} />

@@ -13,7 +13,7 @@ export const QUEUE_PAGE = 50;
 /** A registration or document waiting longer than this many days is overdue (Mitra: 3–5 days promised). */
 export const OVERDUE_DAYS = 5;
 
-export interface QueueCounts { approval: number; documents: number; photos: number; overdue: number }
+export interface QueueCounts { approval: number; documents: number; names: number; photos: number; overdue: number }
 
 /** Counts for the nav and the Registrations tabs; refreshed every minute. */
 export function useRegistrationCounts(enabled = true) {
@@ -26,7 +26,7 @@ export function useRegistrationCounts(enabled = true) {
       const { data, error } = await supabase.rpc("admin_registration_queue_counts");
       if (error) throw new Error(error.message);
       const c = (data ?? {}) as Partial<QueueCounts>;
-      return { approval: c.approval ?? 0, documents: c.documents ?? 0, photos: c.photos ?? 0, overdue: c.overdue ?? 0 };
+      return { approval: c.approval ?? 0, documents: c.documents ?? 0, names: c.names ?? 0, photos: c.photos ?? 0, overdue: c.overdue ?? 0 };
     },
   });
 }
@@ -77,6 +77,44 @@ export async function decideRegistration(vendorId: string, submissionId: string,
     p_reason: reason?.trim() ?? "",
   });
   if (error) throw new Error(DECIDE_ERRORS[error.message] ?? error.message);
+}
+
+// ── A registered seller's new business name (2026-12-23; buyer repo migration 20261223160000_brand_name_review) ──
+
+export interface BrandNameRow {
+  id: string;
+  vendor_id: string;
+  live_name: string | null;
+  new_name: string;
+  created_at: string;
+  days_waiting: number;
+  is_verified: boolean;
+  /** Other sellers already trading under the new name. */
+  same_name: number;
+}
+
+export async function fetchBrandNameQueue(after: Cursor | null): Promise<BrandNameRow[]> {
+  const { data, error } = await supabase.rpc("admin_brand_name_queue", {
+    p_limit: QUEUE_PAGE,
+    p_after: after?.at ?? undefined,
+    p_after_id: after?.id ?? undefined,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as BrandNameRow[];
+}
+
+/** Approve or refuse the request on screen. A newer request has another id, so it can't be decided unread. */
+export async function decideBrandName(requestId: string, approve: boolean, reason: string | null): Promise<void> {
+  const { error } = await supabase.rpc("admin_brand_name_decide", {
+    p_request: requestId,
+    p_approve: approve,
+    p_reason: reason?.trim() || undefined,
+  });
+  if (error) {
+    throw new Error(error.message === "not_pending"
+      ? "This request isn't waiting any more, or the seller asked for another name. The list has been reloaded."
+      : error.message);
+  }
 }
 
 export interface PhotoQueueRow {

@@ -6681,6 +6681,23 @@ export type Database = {
           waiting_since: string
         }[]
       }
+      admin_brand_name_queue: {
+        Args: { p_after?: string; p_after_id?: string; p_limit?: number }
+        Returns: {
+          created_at: string
+          days_waiting: number
+          id: string
+          is_verified: boolean
+          live_name: string
+          new_name: string
+          same_name: number
+          vendor_id: string
+        }[]
+      }
+      admin_brand_name_decide: {
+        Args: { p_approve: boolean; p_reason?: string; p_request: string }
+        Returns: undefined
+      }
       admin_registration_queue_counts: {
         Args: Record<PropertyKey, never>
         Returns: Json
